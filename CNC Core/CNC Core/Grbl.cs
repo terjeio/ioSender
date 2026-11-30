@@ -3392,7 +3392,9 @@ namespace CNC.Core
                     {
                         Action<GrblSettingDetails> addMethod = Settings.Add;
                         setting = new GrblSettingDetails(id.ToString() + "|0||||||");
-                        Application.Current.Dispatcher.BeginInvoke(addMethod, setting);
+                        // Invoke, not BeginInvoke: Process runs on a worker thread and enumerates Settings above,
+                        // a queued Add running mid-enumeration throws "Collection was modified".
+                        Application.Current.Dispatcher.Invoke(addMethod, setting);
                     }
 
                     setting.Value = valuepair[1];

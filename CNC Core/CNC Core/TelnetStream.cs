@@ -38,6 +38,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 using System;
+using System.IO;
 using System.Text;
 using System.Net.Sockets;
 using System.Windows.Threading;
@@ -125,18 +126,29 @@ namespace CNC.Core
 
         public void WriteByte(byte data)
         {
-            ipstream.WriteAsync(new byte[1] { data }, 0, 1);
+            WriteBytes(new byte[1] { data }, 1);
         }
 
         public void WriteBytes(byte[] bytes, int len)
         {
-            ipstream.WriteAsync(bytes, 0, len);
+            var stream = ipstream;
+
+            // Writes come from worker threads; a dropped connection must not take the process down.
+            // NAK releases callers spinning on AwaitAck/GetReply, no reply will ever arrive.
+            if (stream != null) try
+            {
+                stream.WriteAsync(bytes, 0, len);
+            }
+            catch (Exception e) when (e is IOException || e is ObjectDisposedException)
+            {
+                state = Comms.State.NAK;
+            }
         }
 
         public void WriteString(string data)
         {
             byte[] bytes = Encoding.Default.GetBytes(data);
-            ipstream.WriteAsync(bytes, 0, bytes.Length);
+            WriteBytes(bytes, bytes.Length);
         }
 
         public void WriteCommand(string command)
@@ -232,8 +244,26 @@ namespace CNC.Core
                 else
                     ByteReceived?.Invoke(ReadByte());
 
-                if (ipstream != null && ipserver.Connected)
-                    ipstream.BeginRead(buffer, 0, buffer.Length, ReadComplete, buffer);
+                // 0 bytes = remote closed or EndRead failed: stop reading instead of spinning or throwing on the IO thread.
+                // Close() may tear down the stream/client from another thread; any throw here would kill the process.
+                var stream = ipstream;
+                var client = ipserver;
+                bool reading = false;
+
+                try
+                {
+                    if (bytesAvailable > 0 && stream != null && client != null && client.Connected)
+                    {
+                        stream.BeginRead(buffer, 0, buffer.Length, ReadComplete, buffer);
+                        reading = true;
+                    }
+                }
+                catch
+                {
+                }
+
+                if (!reading)
+                    state = Comms.State.NAK;
             }
         }
     }
