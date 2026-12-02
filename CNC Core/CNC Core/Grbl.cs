@@ -1607,6 +1607,9 @@ namespace CNC.Core
                                     case "OS":
                                         OptionalSignals |= Signals.OptionalStop;
                                         break;
+                                    case "CCMP":
+                                        HasCutterComp = true;
+                                        break;
 
                                     case "CCMP":
                                         HasCutterComp = true;
