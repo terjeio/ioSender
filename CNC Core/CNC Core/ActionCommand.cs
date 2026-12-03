@@ -1,9 +1,9 @@
 ﻿/*
- * 
+ *
  * Pulled from https://raw.githubusercontent.com/brentedwards/MvvmFabric/master/MvvmFabric/ActionCommand.cs
- * 
+ *
  * Code simplification by Terje Io
- * 
+ *
  */
 
 using System;

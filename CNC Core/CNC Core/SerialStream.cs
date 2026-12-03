@@ -1,13 +1,13 @@
 ﻿/*
  * SerialStream.cs - part of CNC Controls library
  *
- * v0.41 / 2022-09-25 / Io Engineering (Terje Io)
+ * v0.48 / 2026-09-10 / Io Engineering (Terje Io)
  *
  */
 
 /*
 
-Copyright (c) 2018-2022, Io Engineering (Terje Io)
+Copyright (c) 2018-2026, Io Engineering (Terje Io)
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without modification,
@@ -357,10 +357,10 @@ namespace CNC.Core
 
             lock (input)
             {
-                input.Append(serialPort.ReadExisting());
-
                 if (EventMode)
                 {
+                    input.Append(serialPort.ReadExisting());
+
                     while (input.Length > 0 && (pos = gp()) > 0)
                     {
                         Reply = pos == 0 ? string.Empty : input.ToString(0, pos - 1);
@@ -380,7 +380,18 @@ namespace CNC.Core
                     }
                 }
                 else
-                    ByteReceived?.Invoke(ReadByte());
+                {
+                    while(serialPort.BytesToRead != 0)
+                        ByteReceived?.Invoke(serialPort.ReadByte());
+//#if RESPONSELOG
+//                    if (log != null)
+//                    {
+//                        for (int i = 0; i < input.Length; i++)
+//                        log.WriteLine(input[i].ToString());
+//                        log.Flush();
+//                    }
+//#endif
+                }
 
                 //                if (EventMode)
                 //                {

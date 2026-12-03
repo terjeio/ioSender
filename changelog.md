@@ -20,7 +20,7 @@
 
 * Updated uk-UA translation from PR [#507](https://github.com/terjeio/ioSender/pull/507), added zh-TW translation from PR [#488](https://github.com/terjeio/ioSender/pull/488).
 
-* Fix for jog buttons firing twice on touch screens, ref. issue [#512(https://github.com/terjeio/ioSender/issues/512.
+* Fix for jog buttons firing twice on touch screens, ref. issue [#512](https://github.com/terjeio/ioSender/issues/512).
 
 2026-04-29: [Release 2.0.47](https://github.com/terjeio/Grbl-GCode-Sender/releases/tag/2.0.47).
 

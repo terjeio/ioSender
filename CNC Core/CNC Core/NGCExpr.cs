@@ -1,7 +1,7 @@
 ﻿/*
  * NGCExpr.cs - part of CNC Controls library
  *
- * v0.47 / 2026-01-23 / Io Engineering (Terje Io)
+ * v0.48 / 2026-10-21 / Io Engineering (Terje Io)
  *
  */
 
@@ -1504,7 +1504,13 @@ namespace CNC.Core
 
         public bool GetNamedParameter(string name, out double value)
         {
-            value = GetNamedParameter(name);
+            if(double.IsNaN((value = GetNamedParameter(name)))) {
+                if (!double.IsNaN((value = Grbl.GetParameter(name))))
+                    SetNamedParameter(name, value);
+            }
+
+            if (value == 0d && (name == "_hal[plasmac.cut-feed-rate]" || name == "_plasma_feed-rate"))
+                value = 1d;
 
             return !double.IsNaN(value);
         }

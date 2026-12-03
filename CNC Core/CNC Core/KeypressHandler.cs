@@ -474,7 +474,7 @@ namespace CNC.Core
                     }
 
                     return jogMode != JogMode.None;
-                } 
+                }
             }
 
             IsRepeating = e.IsRepeat;

@@ -1,7 +1,7 @@
 ﻿/*
  * GCodeParser.cs - part of CNC Controls library
  *
- * v0.47 / 2026-04-05 / Io Engineering (Terje Io)
+ * v0.48 / 2026-10-21 / Io Engineering (Terje Io)
  *
  */
 
@@ -288,6 +288,7 @@ namespace CNC.GCode
 
         private bool motionModeChanged = false;
         private bool remapU2A = false, remapV2B = false, remapW2C = false;
+        private int _pendingTool = -1;
         private GCValues gcValues = new GCValues();
         private GCodeToken last_token = new GCodeToken();
         private NGCExpr ngcexpr;
@@ -302,7 +303,7 @@ namespace CNC.GCode
         private Commands cmdNonModal = Commands.Undefined, cmdProgramFlow = Commands.Undefined, cmdPlane = Commands.Undefined, cmdOverride = Commands.Undefined;
         private Commands cmdDistMode = Commands.Undefined, cmdDistModeIJK = Commands.Undefined;
         private Commands cmdLatheMode = Commands.Undefined, cmdRetractMode = Commands.Undefined, cmdSpindleRpmMode = Commands.Undefined, cmdFeedrateMode = Commands.Undefined;
-        private Commands cmdUnits = Commands.Undefined, cmdPathMode = Commands.Undefined, cmdRotate = Commands.Undefined;
+        private Commands cmdUnits = Commands.Undefined, cmdPathMode = Commands.Undefined, cmdCutterComp = Commands.G40, cmdRotate = Commands.Undefined;
 
         // Do not change order!
         private G65VarMap[] varmap = {
@@ -364,9 +365,10 @@ namespace CNC.GCode
             Tokens.Clear();
             ProgramEnd = HasGoPredefinedPosition = false;
             motionMode = MotionMode.G0;
+            cmdCutterComp = Commands.G40;
             coordSystem = 0;
-            demarcCount = 0;
-            ToolChanges = 0;
+            demarcCount = ToolChanges = 0;
+            _pendingTool = -1;
             IsScaled = motionModeChanged = false;
             Decimals = 3;
             zorg = feedRate = 0d;
@@ -620,6 +622,20 @@ namespace CNC.GCode
 
                         case 40:
                             modalGroup = ModalGroups.G7;
+                            cmdCutterComp = Commands.G40;
+                            break;
+
+                        case 41:
+                        case 42:
+                            if (Dialect == Dialect.Grbl || !GrblInfo.HasCutterComp || (fv == 0 && GrblInfo.NumTools == 0))
+                                throw new GCodeException(LibStrings.FindResource("ParserUnsupportedCmd"));
+                            modalGroup = ModalGroups.G7;
+                            if (fv == 0)
+                                cmdCutterComp = iv == 41 ? Commands.G41 : Commands.G42;
+                            else if (fv == 1)
+                                cmdCutterComp = iv == 41 ? Commands.G41_1 : Commands.G42_1;
+                            else
+                                throw new GCodeException(LibStrings.FindResource("ParserUnsupportedCmd"));
                             break;
 
                         case 43:
@@ -1202,7 +1218,7 @@ namespace CNC.GCode
             //
             if (wordFlags.HasFlag(WordFlags.T))
             {
-                Tool = gcValues.T;
+                SetPendingTool(gcValues.T); // TODO: check return value
                 Tokens.Add(new GCToolSelect(Commands.ToolSelect, gcValues.N, gcValues.T, blockDelete));
 
                 if (!quiet && ToolChanged != null && !ToolChanged(gcValues.T))
@@ -1219,6 +1235,7 @@ namespace CNC.GCode
                 if (modalGroups.HasFlag(ModalGroups.M6))
                 {
                     ToolChanges++;
+                    Tool = PendingTool;
                     Tokens.Add(new GCodeToken(Commands.M6, gcValues.N, blockDelete));
                 }
 
@@ -1387,7 +1404,26 @@ namespace CNC.GCode
                 // G40, G41, G42
                 if (modalGroups.HasFlag(ModalGroups.G7))
                 {
-                    Tokens.Add(new GCPlane(Commands.G40, gcValues.N, blockDelete));
+                    switch (cmdCutterComp)
+                    {
+                        case Commands.G40:
+                            Tokens.Add(new GCodeToken(cmdCutterComp, gcValues.N, blockDelete));
+                            break;
+
+                        case Commands.G41_1:
+                        case Commands.G42_1:
+                            if(!wordFlags.HasFlag(WordFlags.D))
+                                throw new GCodeException(LibStrings.FindResource("ParserCMDInvalid"));
+                            Tokens.Add(new GCCutterCompensationDynamic(cmdCutterComp, gcValues.N, gcValues.D, blockDelete));
+                            break;
+
+                        case Commands.G41:
+                        case Commands.G42:
+                            if (wordFlags.HasFlag(WordFlags.D) && GetTool((int)gcValues.D) == null)
+                                throw new GCodeException(LibStrings.FindResource("ParserCMDInvalid"));
+                            Tokens.Add(new GCCutterCompensation(cmdCutterComp, gcValues.N, wordFlags.HasFlag(WordFlags.D) ? (int)gcValues.D : -1, wordFlags.HasFlag(WordFlags.L) ? gcValues.L : -1, blockDelete));
+                            break;
+                    }
                 }
 
                 //
@@ -1644,8 +1680,6 @@ namespace CNC.GCode
                             gcValues.IJK[0] = gcValues.IJK[1] = gcValues.IJK[2] = double.NaN;
                             if (IsImperial)
                                 gcValues.R *= 25.4d;
-                            if (IsScaled)
-                                gcValues.R *= scaleFactors[Plane.Axis0] > scaleFactors[Plane.Axis1] ? scaleFactors[Plane.Axis0] : scaleFactors[Plane.Axis1];
                         }
                         else if (ijkWords != 0)
                         {
@@ -1668,7 +1702,15 @@ namespace CNC.GCode
                             if(gcValues.P <= 0d)
                                 throw new GCodeException(LibStrings.FindResource("ParserCMDInvalid"));
                         }
-                        bool invert = IsScaled && scaleFactors[Plane.Axis0] * scaleFactors[Plane.Axis1] < 0.0d;
+                        bool invert = false;
+                        if (IsScaled)
+                        {
+                            if(Math.Abs(scaleFactors[Plane.Axis0]) != Math.Abs(scaleFactors[Plane.Axis1]))
+                                throw new GCodeException(LibStrings.FindResource("ParserCMDInvalid")); // TODO: new message?
+
+                            invert = scaleFactors[Plane.Axis0] * scaleFactors[Plane.Axis1] < 0.0d;
+                            gcValues.R *= (scaleFactors[Plane.Axis0] < 0d ? -scaleFactors[Plane.Axis0] : scaleFactors[Plane.Axis0]);
+                        }
                         Tokens.Add(new GCArc(motionMode == MotionMode.G2 ? Commands.G2 : Commands.G3, gcValues.N, gcValues.XYZ, axisWords, gcValues.IJK, ijkWords, gcValues.R, wordFlags.HasFlag(WordFlags.P) ? (int)gcValues.P : 0, IJKMode, invert ? motionMode == MotionMode.G3 : motionMode == MotionMode.G2, blockDelete));
                         break;
 
@@ -1814,6 +1856,8 @@ namespace CNC.GCode
                             }
                             if (wordFlags.HasFlag(WordFlags.E))
                             {
+                                if (IsImperial)
+                                    gcValues.E *= 25.4d;
                                 if (gcValues.E  > Math.Abs(gcValues.Z - zorg) / 2d)
                                     throw new GCodeException(LibStrings.FindResource("ParserErrE"));
                                 optFlags |= ThreadingFlags.E;
@@ -1825,9 +1869,15 @@ namespace CNC.GCode
                                 optValues[4] = gcValues.L;
                             }
 
+                            if (IsImperial)
+                                gcValues.P *= 25.4d;
+
+                            foreach (int i in ijkWords.ToIndices())
+                                gcValues.IJK[i] *= 25.4d;
+
                             if (LatheMode == LatheMode.Diameter)
                                 foreach (int i in ijkWords.ToIndices())
-                                    gcValues.IJK[i] /= 2d;
+                                    gcValues.IJK[i] *= .5d;
                             RetractOldZ = true;
                             Tokens.Add(new GCThreadingMotion(Commands.G76, gcValues.N, gcValues.P, gcValues.XYZ, axisWords, gcValues.IJK, IJKFlags.All, optValues, optFlags, wordFlags.HasFlag(WordFlags.Dollar) ? gcValues.Dollar : -1, blockDelete));
                             wordFlags &= ~WordFlags.Dollar;
@@ -1935,6 +1985,8 @@ namespace CNC.GCode
                         typeof(GCToolTable),
                         typeof(GCToolOffset),
                         typeof(GCToolOffsets),
+                        typeof(GCCutterCompensation),
+                        typeof(GCCutterCompensationDynamic),
                         typeof(GCToolSelect),
                         typeof(GCSpindleRPM),
                         typeof(GCSpindleState),
@@ -3281,6 +3333,51 @@ namespace CNC.GCode
         public new string ToString()
         {
             return base.ToString();
+        }
+    }
+
+    public class GCCutterCompensationDynamic : GCodeToken
+    {
+        public GCCutterCompensationDynamic()
+        { }
+
+        public GCCutterCompensationDynamic(Commands cmd, uint lnr, double diameter, bool blockDelete) : base(cmd, lnr, blockDelete)
+        {
+            D = diameter;
+        }
+
+        public double D { get; set; }
+        public double Diameter { get { return D; } }
+
+        public new string ToString()
+        {
+            return base.ToString() + "D" + D.ToInvariantString();
+        }
+    }
+
+    public class GCCutterCompensation : GCodeToken
+    {
+        public GCCutterCompensation()
+        { }
+
+        public GCCutterCompensation(Commands cmd, uint lnr, int tool, int orientation, bool blockDelete) : base(cmd, lnr, blockDelete)
+        {
+            D = tool;
+            L = orientation;
+        }
+
+        public int L { get; set; }
+        public int D { get; set; }
+        public double Diameter {
+            get {
+                var tool = GrblWorkParameters.Tools.Where(t => t.Code == D.ToString()).FirstOrDefault();
+                return tool == null ? double.NaN : tool.R * 2d;
+            }
+        }
+
+        public new string ToString()
+        {
+            return base.ToString() + (D >= 0 ? "D" + D.ToString() : string.Empty) + (L >= 0 ? "L" + L.ToString() : string.Empty);
         }
     }
 

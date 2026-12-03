@@ -133,8 +133,6 @@ namespace CNC.Core
         {
             var stream = ipstream;
 
-            // Writes come from worker threads; a dropped connection must not take the process down.
-            // NAK releases callers spinning on AwaitAck/GetReply, no reply will ever arrive.
             if (stream != null) try
             {
                 stream.WriteAsync(bytes, 0, len);
@@ -228,10 +226,10 @@ namespace CNC.Core
 
             lock (input)
             {
-                input.Append(Encoding.ASCII.GetString(buffer, 0, bytesAvailable));
-
                 if (EventMode)
                 {
+                    input.Append(Encoding.ASCII.GetString(buffer, 0, bytesAvailable));
+
                     while (input.Length > 0 && (pos = gp()) > 0)
                     {
                         Reply = input.ToString(0, pos - 1);
@@ -241,11 +239,9 @@ namespace CNC.Core
                             Dispatcher.Invoke(DataReceived, Reply);
                     }
                 }
-                else
-                    ByteReceived?.Invoke(ReadByte());
+                else for(int i = 0; i < bytesAvailable; i++)
+                    ByteReceived?.Invoke(buffer[i]);
 
-                // 0 bytes = remote closed or EndRead failed: stop reading instead of spinning or throwing on the IO thread.
-                // Close() may tear down the stream/client from another thread; any throw here would kill the process.
                 var stream = ipstream;
                 var client = ipserver;
                 bool reading = false;

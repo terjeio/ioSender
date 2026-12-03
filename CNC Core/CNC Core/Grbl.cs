@@ -1,7 +1,7 @@
 ﻿/*
  * Grbl.cs - part of CNC Controls library
  *
- * v0.48 / 2026-09-23 / Io Engineering (Terje Io)
+ * v0.48 / 2026-10-24 / Io Engineering (Terje Io)
  *
  */
 
@@ -111,12 +111,14 @@ namespace CNC.Core
             CMD_GETPARSERSTATE = "$G",
             CMD_GETINFO = "$I",
             CMD_GETINFO_EXTENDED = "$I+",
+            CMD_GETNGCPARAMETER = "$#={0}",
             CMD_GETNGCPARAMETERS = "$#",
             CMD_GETSTARTUPLINES = "$N",
             CMD_GETSETTINGSDETAILS = "$ES",
             CMD_GETSETTINGSGROUPS = "$EG",
             CMD_GETALARMCODES = "$EA",
             CMD_GETERRORCODES = "$EE",
+            CMD_GETMATERIALS = "$EM",
             CMD_GETSPINDLES = "$SPINDLESH",
             CMD_PROGRAM_DEMARCATION = "%",
             CMD_SDCARD_MOUNT = "$FM",
@@ -128,6 +130,7 @@ namespace CNC.Core
             CMD_SDCARD_DUMP = "$F<=",
             CMD_FS_PWD = "$PWD",
             CMD_YMODEM_DOWNLOAD = "$YUP=",
+            CMD_MATERIAL_RELOAD = "$MLOAD",
             AXISLETTERS = "XYZABCUVW",
             FORMAT_METRIC = "###0.000",
             FORMAT_IMPERIAL = "##0.0000",
@@ -473,6 +476,8 @@ namespace CNC.Core
 
     public static class Grbl
     {
+        private static double pvalue;
+
         public static void Reset()
         {
             Comms.com.WriteByte((byte)GrblConstants.CMD_RESET);
@@ -623,6 +628,49 @@ namespace CNC.Core
                 Comms.com.WriteByte(cmd);
 
             return ok;
+        }
+
+        public static double GetParameter (string id)
+        {
+            pvalue = double.NaN;
+
+            if (GrblViewModel != null)
+            {
+                bool? res = null;
+
+                PollGrbl.Suspend();
+                CancellationToken cancellationToken = new CancellationToken();
+
+                new Thread(() =>
+                {
+                    res = WaitFor.AckResponse<string>(
+                        cancellationToken,
+                        response => Process(response),
+                        a => GrblViewModel.OnResponseReceived += a,
+                        a => GrblViewModel.OnResponseReceived -= a,
+                        400, () => Comms.com.WriteCommand(string.Format(GrblConstants.CMD_GETNGCPARAMETER, id)));
+                }).Start();
+
+                while (res == null)
+                    EventUtils.DoEvents();
+
+                PollGrbl.Resume();
+            }
+
+            return pvalue;
+        }
+
+        private static void Process(string data)
+        {
+            if (data != "ok")
+            {
+                if (data.StartsWith("[PARAM:"))
+                {
+                    string[] valuepair = data.Substring(7).TrimEnd(']').Split('=');
+                    if(valuepair[1] != "N/A")
+                        pvalue = dbl.Parse(valuepair[1]);
+                }
+            }
         }
     }
 
@@ -3191,7 +3239,7 @@ namespace CNC.Core
                 }
             }
 
-            if(!GrblInfo.IsGrblHAL)
+            if (!GrblInfo.IsGrblHAL)
                 ReportProbeCoordinates = true;
 
             GrblInfo.OnSettingsLoaded(model);
@@ -3363,11 +3411,13 @@ namespace CNC.Core
                             break;
 
                         case (GrblSetting)grblHALSetting.EnableLegacyRTCommands: // TODO: remove!
-                            GrblInfo.UseLegacyRTCommands = valuepair[1] != "0";
+                            if (GrblInfo.IsGrblHAL)
+                                GrblInfo.UseLegacyRTCommands = valuepair[1] != "0";
                             break;
 
                         case (GrblSetting)grblHALSetting.JogStepDistance:
-                            GrblInfo.HasFirmwareJog = true;
+                            if (GrblInfo.IsGrblHAL)
+                                GrblInfo.HasFirmwareJog = true;
                             break;
 
                         case GrblSetting.StatusReportMask:
@@ -3377,6 +3427,8 @@ namespace CNC.Core
                                 int value;
                                 if (int.TryParse(valuepair[1], out value))
                                 {
+                                    if (!GrblInfo.IsGrblHAL)
+                                        value &= 0x3;
                                     Grbl.GrblViewModel.IsParserStateLive = (value & (1 << 9)) != 0;
                                     GrblInfo.UseLinenumbers = (value & (1 << 2)) != 0;
                                     GrblInfo.ReportProbeResult = ReportProbeCoordinates = (value & (1 << 7)) != 0;
@@ -3392,13 +3444,245 @@ namespace CNC.Core
                     {
                         Action<GrblSettingDetails> addMethod = Settings.Add;
                         setting = new GrblSettingDetails(id.ToString() + "|0||||||");
-                        // Invoke, not BeginInvoke: Process runs on a worker thread and enumerates Settings above,
-                        // a queued Add running mid-enumeration throws "Collection was modified".
                         Application.Current.Dispatcher.Invoke(addMethod, setting);
                     }
 
                     setting.Value = valuepair[1];
                     setting.Silent = setting.IsDirty = false;
+                }
+            }
+        }
+    }
+
+    public class Material : ViewModelBase
+    {
+        private string _name;
+        private int _id;
+        private bool _suspend = false, _thc = false;
+        private double[] arr = new double[13];
+        private static readonly string[] names = { "PierceHeigth", "PierceDelay", "CutHeigth", "FeedRate", "KerfWidth", "CutAmps", "CutVoltage", "PauseAtEnd", "GasPressure", "CutMethod", "JumpHeight", "JumpDelay" };
+        private static readonly string[] labels = { "ph", "pd", "ch", "fr", "kw", "ca", "cv", "pe", "gp", "cm", "jh", "jd" };
+
+        private void init()
+        {
+            Id = 0;
+            Name = string.Empty;
+
+            for (var i = 0; i < arr.Length; i++)
+                arr[i] = double.NaN;
+
+//            Name = GetType().Name;
+//            Values.PropertyChanged += Values_PropertyChanged;
+        }
+        public Material()
+        {
+            init();
+        }
+
+        public Material(string data)
+        {
+            int pos;
+            string[] values = data.TrimEnd(']').Split('|');
+
+            _suspend = true;
+
+            init();
+
+            foreach (var value in values)
+            {
+                string[] entry = value.Split(':');
+
+                if ((pos = LookupLabel(entry[0])) >= 0)
+                    this[pos] = dbl.Parse(entry[1]);
+
+                else switch (entry[0])
+                {
+                    case "nu":
+                        Id = int.Parse(entry[1]);
+                        break;
+
+                    case "na":
+                        Name = entry[1];
+                        break;
+
+                    case "th":
+                        THC = entry[1] != "0";
+                        break;
+                }
+            }
+
+            _suspend = false;
+        }
+
+        public Material(Material material)
+        {
+            _suspend = true;
+            Set(material);
+            _suspend = false;
+        }
+
+        private double this[int i]
+        {
+            get { return arr[i]; }
+            set
+            {
+                if (!value.Equals(arr[i]))
+                {
+                    arr[i] = value;
+                    if (!_suspend)
+                        OnPropertyChanged(names[i]);
+                }
+            }
+        }
+
+        public enum Action {
+            AddTemporary = 0,
+            AddIfNotExists,
+            AddOrUpdate,
+            Delete
+        }
+
+        public const int MaxPersistentId = 1000000 - 1;
+
+        public int Id { get { return _id; } set { _id = value; OnPropertyChanged(nameof(Id)); } }
+        public bool CanDelete { get { return _id <= MaxPersistentId; } }
+        public string Name { get { return _name; } set { _name = value; OnPropertyChanged(nameof(Name)); } }
+        public bool THC { get { return _thc; } set { _thc = value; OnPropertyChanged(nameof(THC)); } }
+        public double PierceHeigth { get { return this[0]; } set { this[0] = value; } }
+        public double PierceDelay { get { return this[1]; } set { this[1] = value; } }
+        public double CutHeigth { get { return this[2]; } set { this[2] = value; } }
+        public double FeedRate { get { return this[3]; } set { this[3] = value; } }
+        public double KerfWidth { get { return this[4]; } set { this[4] = value; } }
+        public double CutAmps { get { return this[5]; } set { this[5] = value; } }
+        public double CutVoltage { get { return this[6]; } set { this[6] = value; } }
+        public double PauseAtEnd { get { return this[7]; } set { this[7] = value; } }
+        public double GasPressure { get { return this[8]; } set { this[8] = value; } }
+        public double JumpHeight { get { return this[10]; } set { this[10] = value; } }
+        public double JumpDelay { get { return this[11]; } set { this[11] = value; } }
+
+        public bool SuspendNotifications
+        {
+            get { return _suspend; }
+            set
+            {
+                if (!(_suspend = value))
+                {
+                    //for(int i = 0; i < Length; i++)
+                    //  //  if(!double.IsNaN((double)arr[i]))
+                    //        OnPropertyChanged(GrblInfo.AxisLetters.Substring(i, 1));
+                }
+            }
+        }
+
+        private static int LookupLabel(string label)
+        {
+            int pos = -1;
+            foreach (var l in Material.labels)
+            {
+                pos++;
+                if (l == label)
+                    return pos;
+
+            }
+            return -1;
+        }
+
+        public string ToMagicComment (Action type)
+        {
+            string comment = string.Format("(o={0}, nu={1}, na={2}, th={3}", (int)type, Id, Name, THC ? 1 : 0);
+
+            for (var i = 0; i < arr.Length; i++)
+            {
+                if (!double.IsNaN(arr[i]))
+                    comment += string.Format(", {0}={1}", labels[i], arr[i].ToInvariantString());
+            }
+
+            return comment + ")";
+        }
+
+        public void Set(Material pos)
+        {
+            Id = pos.Id;
+            Name = pos.Name;
+            THC = pos.THC;
+
+            for (var i = 0; i < arr.Length; i++)
+                this[i] = pos.arr[i];
+
+            if (!_suspend)
+                OnPropertyChanged(nameof(Material));
+        }
+
+    }
+
+    public static class GrblMaterials
+    {
+        public static List<Material> Materials { get; private set; } = new List<Material>();
+
+        public static bool Exists(int key)
+        {
+            return Materials.Where(x => x.Id == key).FirstOrDefault() != null;
+        }
+
+        public static int GetNextId()
+        {
+            int id = -1;
+
+            foreach (var material in Materials)
+                if (material.Id <= Material.MaxPersistentId)
+                    id = Math.Max(id, material.Id);
+
+            return id + 1;
+        }
+
+        public static Material FindLast()
+        {
+            return Materials.OrderBy(x => x.Id).LastOrDefault();
+        }
+
+        public static bool Get()
+        {
+            return Grbl.GrblViewModel != null && Get(Grbl.GrblViewModel);
+        }
+
+        public static bool Get(GrblViewModel model)
+        {
+            bool? res = null;
+
+            Materials.Clear();
+
+            if (GrblInfo.HasEnums)
+            {
+                PollGrbl.Suspend();
+                CancellationToken cancellationToken = new CancellationToken();
+
+                new Thread(() =>
+                {
+                    res = WaitFor.AckResponse<string>(
+                        cancellationToken,
+                        response => Process(response),
+                        a => model.OnResponseReceived += a,
+                        a => model.OnResponseReceived -= a,
+                        400, () => Comms.com.WriteCommand(GrblConstants.CMD_GETMATERIALS));
+                }).Start();
+
+                while (res == null)
+                    EventUtils.DoEvents();
+
+                PollGrbl.Resume();
+            }
+
+            return Materials.Count > 0;
+        }
+
+        private static void Process(string data)
+        {
+            if (data != "ok")
+            {
+                string[] valuepair = data.TrimEnd(']').Split(':');
+                if (data.StartsWith("[MATERIAL:"))
+                {
+                    Materials.Add(new Material(data.Substring(10)));
                 }
             }
         }

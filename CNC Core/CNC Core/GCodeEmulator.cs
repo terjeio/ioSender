@@ -527,7 +527,7 @@ namespace CNC.Core
                             if (thread.Z > action.Start.Z)
                                 infeed_factor = -infeed_factor;
 
-                            var origin = action.End; 
+                            var origin = action.End;
 
                             // Calculate number of passes
 

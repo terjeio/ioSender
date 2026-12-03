@@ -1,7 +1,7 @@
 ﻿/*
  * GCodeJob.cs - part of CNC Controls library
  *
- * v0.47 / 2026-02-13 / Io Engineering (Terje Io)
+ * v0.47 / 2026-08-05 / Io Engineering (Terje Io)
  *
  */
 
@@ -130,6 +130,16 @@ namespace CNC.Core
         public double min_feed { get; private set; }
         public double max_feed { get; private set; }
 
+        private string addLn (string block, uint ln)
+        {
+            if(block.StartsWith("/"))
+                block = "/N" + LineNumber.ToString() + block.Substring(1);
+            else if(!(block.StartsWith(";") || block.StartsWith("#")))
+                block = "N" + LineNumber.ToString() + block;
+
+            return block;
+        }
+
         public bool LoadFile(string filename, bool addLineNumber = false)
         {
             bool ok = true, isComment;
@@ -158,7 +168,7 @@ namespace CNC.Core
                         else if (addLineNumber)
                         {
                             LineNumber += 10;
-                            block = "N" + LineNumber.ToString() + block;
+                            block = addLn(block, LineNumber);
                         } else
                             LineNumber++;
 
@@ -168,7 +178,7 @@ namespace CNC.Core
                             block = commands.Dequeue();
                             LineNumber++;
                             if (addLineNumber)
-                                block = "N" + (LineNumber).ToString() + block;
+                                block = addLn(block, LineNumber);
                             blocks.Add(new GCodeBlock(LineNumber, block, block.Length + 1, false, false));
                         }
                     }
@@ -220,7 +230,7 @@ namespace CNC.Core
                         block = "N" + LineNumber.ToString() + block;
                     } else
                         LineNumber++;
- 
+
                     blocks.Add(new GCodeBlock(LineNumber, block, block.Length + 1, isComment, Parser.ProgramEnd));
                     while (commands.Count > 0)
                     {
@@ -234,7 +244,7 @@ namespace CNC.Core
             }
             catch //(Exception e)
             {
-                // 
+                //
             }
 
             if (action == Action.End)
@@ -483,7 +493,7 @@ namespace CNC.Core
             }
 
             if (axisflags.HasFlag(AxisFlags.Y))
-            { 
+            {
                 Min[1] = Math.Min(Min[1], point.Y);
                 Max[1] = Math.Max(Max[1], point.Y);
             }

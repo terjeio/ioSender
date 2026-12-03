@@ -1,7 +1,7 @@
 /*
  * GrblViewModel.cs - part of CNC Controls library
  *
- * v0.47 / 2026-04-29 / Io Engineering (Terje Io)
+ * v0.48 / 2026-09-23 / Io Engineering (Terje Io)
  *
  */
 
@@ -50,7 +50,7 @@ namespace CNC.Core
     public class GrblViewModel : MeasureViewModel
     {
         private string _tool, _probe, _message, _WPos, _MPos, _wco, _wcs, _a, _fs, _ov, _pn, _sc, _sd, _fans, _d, _gc, _h, _thcv, _thcs, _spindle;
-        private string _mdiCommand, _mdiText, _fileName, _fsCwd;
+        private string _mdiCommand, _mdiText, _fileName, _fsCwd, _materialName;
         private string[] _rtState = new string[3];
         private bool has_wco = false, _hasFans = false, _multiProbe = false;
         private SDState _sdMounted = SDState.Unmounted;
@@ -59,8 +59,9 @@ namespace CNC.Core
         private bool _feedOverrideDisabled = false, _rpmOverrideDisabled = false, _feedHoldDisabled = false;
         private bool? _mpg;
         private int _pwm, _line, _scrollpos, _blocks = 0, _startFromBlock = 0, _executingBlock = 0, _auxinValue = -2, _autoReportInterval = 0, _spindle_num = 0;
+        private int _num_tools = 0, _materialId;
         private double _feedrate = 0d;
-        private double _rpm = 0d, _rpmInput = 0d, _rpmDisplay = 0d, _jogStep = 0.1d, _tloReferenceOffset = double.NaN;
+        private double _rpm = 0d, _rpmInput = 0d, _rpmDisplay = 0d, _jogStep = 0.1d;
         private double _rpmActual = double.NaN;
         private double _feedOverride = 100d;
         private double _rapidsOverride = 100d;
@@ -114,6 +115,16 @@ namespace CNC.Core
             ProbePosition.PropertyChanged += ProbePosition_PropertyChanged;
             ToolOffset.PropertyChanged += ToolOffset_PropertyChanged;
             GrblSpindles.Spindles.CollectionChanged += Spindles_CollectionChanged;
+            GrblWorkParameters.Tools.CollectionChanged += Tools_CollectionChanged;
+        }
+
+        private void Tools_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            if (_num_tools != GrblInfo.NumTools)
+            {
+                _num_tools = GrblInfo.NumTools;
+                OnPropertyChanged(nameof(IsToolRadiusSupported));
+            }
         }
 
         private void Spindles_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -198,9 +209,10 @@ namespace CNC.Core
             _streamingState = StreamingState.NoFile;
             _isMPos = _reset = _isJobRunning = _isProbeSuccess = _pgmEnd = _isTloRefSet = false;
             _feedOverrideDisabled = _rpmOverrideDisabled = _feedHoldDisabled = false;
-            _pb_avail = _rxb_avail = _rtState[0] = _rtState[1] = _rtState[2] = _spindle = _probe = string.Empty;
+            _pb_avail = _rxb_avail = _rtState[0] = _rtState[1] = _rtState[2] = _spindle = _probe = _materialName = string.Empty;
             _mpg = null;
             _line = _pwm = _scrollpos = _spindle_num = 0;
+            _materialId = -1;
             _auxinValue = -2; // No value read (use a nullable type?)
 
             _grblState.Error = 0;
@@ -391,20 +403,33 @@ namespace CNC.Core
         public ObservableCollection<string> SystemInfo { get { return GrblInfo.SystemInfo; } }
         public string Tool { get { return _tool; } set { _tool = GrblParserState.Tool = value; OnPropertyChanged(); } }
         public int Probe { get { return int.Parse(_probe); } set { _probe = (GrblParserState.Probe = value).ToString(); OnPropertyChanged(); } }
-        public double TloReference { get { return _tloReferenceOffset; } private set { _tloReferenceOffset = value; OnPropertyChanged(); } }
+        public double TloReference {
+            get { return GrblWorkParameters.ToolLengthOffsetReference; }
+            private set {
+                var setChanged = double.IsNaN(value) != double.IsNaN(GrblWorkParameters.ToolLengthOffsetReference);
+                GrblWorkParameters.ToolLengthOffsetReference = value;
+                if(setChanged)
+                    IsTloReferenceSet = !double.IsNaN(value);
+                OnPropertyChanged();
+            }
+        }
         public bool IsTloReferenceSet {
-            get { return _isTloRefSet; }
+            get { return _isTloRefSet && !double.IsNaN(GrblWorkParameters.ToolLengthOffsetReference); }
             private set
             {
                 if (_isTloRefSet != value)
                 {
-                    if (_isTloRefSet)
-                        TloReference = double.NaN;
-                    _isTloRefSet = value;
-                    OnPropertyChanged();
+                    if (!(_isTloRefSet = value))
+                    {
+                        GrblWorkParameters.Toolsetter.Clear();
+                        GrblWorkParameters.ToolLengthOffsetReference = double.NaN;
+                    }
                 }
+                OnPropertyChanged();
             }
         }
+        public bool IsToolRadiusSupported { get { return GrblInfo.NumTools > 0 && (GrblInfo.LatheModeEnabled || GrblInfo.HasCutterComp); } }
+
         public bool IsCameraVisible { get { return _isCameraVisible; } set { if (_isCameraVisible != value) { _isCameraVisible = value; OnPropertyChanged(); } } }
 
         //        public bool CanReset { get { return _canReset; } private set { if(value != _canReset) { _canReset = value; OnPropertyChanged(); } } }
@@ -553,6 +578,7 @@ namespace CNC.Core
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(IsSpindleVariable));
                     OnPropertyChanged(nameof(IsSpindleReversible));
+                    OnPropertyChanged(nameof(RPMOverrideDisabled));
                 }
             }
         }
@@ -665,7 +691,7 @@ namespace CNC.Core
         public bool FeedOverrideDisabled { get { return _feedOverrideDisabled; } private set { _feedOverrideDisabled = value; OnPropertyChanged(); } }
         public double RapidsOverride { get { return _rapidsOverride; } private set { _rapidsOverride = value; OnPropertyChanged(); } }
         public double RPMOverride { get { return _rpmOverride; } private set { _rpmOverride = value; OnPropertyChanged(); } }
-        public bool RPMOverrideDisabled { get { return _rpmOverrideDisabled; } private set { _rpmOverrideDisabled = value; OnPropertyChanged(); } }
+        public bool RPMOverrideDisabled { get { return _rpmOverrideDisabled || !IsSpindleReversible; } private set { _rpmOverrideDisabled = value; OnPropertyChanged(); } }
         public bool FeedHoldDisabled { get { return _feedHoldDisabled; } private set { _feedHoldDisabled = value; OnPropertyChanged(); } }
 
         #endregion
@@ -679,6 +705,9 @@ namespace CNC.Core
         public int RxBufferAvailable { get { return int.Parse(_rxb_avail); } }
 
         #endregion
+
+        public int MaterialId { get { return _materialId; } set { _materialId = value; OnPropertyChanged(); } }
+        public string MaterialName { get { return _materialName; } private set { _materialName = value; OnPropertyChanged(); } }
 
         public int AuxInputValue { get { return _auxinValue; } private set { _auxinValue = value; OnPropertyChanged(); } }
 
@@ -722,7 +751,7 @@ namespace CNC.Core
 
         public bool IsParserStateLive { get { return _isParserStateLive; } set { _isParserStateLive = value; OnPropertyChanged(); } }
         public bool SysCommandsAlwaysAvailable { get; private set; }
-        
+
         #endregion
 
         public bool SetGRBLState(string newState, int substate, bool force)
@@ -736,6 +765,7 @@ namespace CNC.Core
                 bool checkChanged = _grblState.State == GrblStates.Check || newstate == GrblStates.Check;
                 bool sleepChanged = _grblState.State == GrblStates.Sleep || newstate == GrblStates.Sleep;
                 bool alarmChanged = _grblState.State == GrblStates.Alarm || newstate == GrblStates.Alarm;
+                bool holdChanged = _grblState.State == GrblStates.Hold || newstate == GrblStates.Hold;
 
                 if (_grblState.State == GrblStates.Door && newstate != GrblStates.Door)
                     Message = string.Empty;
@@ -799,7 +829,7 @@ namespace CNC.Core
                 if (sleepChanged || force)
                     OnPropertyChanged(nameof(IsSleepMode));
 
-                if (alarmChanged || force)
+                if (alarmChanged || holdChanged || force)
                 {
                     OnPropertyChanged(nameof(IsGCLock));
                     OnPropertyChanged(nameof(GcodeCommandsAllowed));
@@ -1090,7 +1120,7 @@ namespace CNC.Core
                         _ov = value;
                         if (_ov == string.Empty)
                             FeedOverride = RapidsOverride = RPMOverride = 100d;
-                        else try 
+                        else try
                         {
                             double[] values = dbl.ParseList(_ov);
                             if (_feedOverride != values[0])
@@ -1296,12 +1326,16 @@ namespace CNC.Core
                         TloReference = dbl.Parse(data.Substring(5).TrimEnd(']'));
                         break;
 
+                    case "TLR@":
+                        GrblWorkParameters.Toolsetter.Parse(data.Substring(6).TrimEnd(']'));
+                        break;
+
                     case "TLO":
                         // Workaround for legacy grbl, it reports only one offset...
                         ToolOffset.SuspendNotifications = true;
                         ToolOffset.Z = double.NaN;
                         ToolOffset.SuspendNotifications = false;
-                        // End workaround    
+                        // End workaround
 
                         ToolOffset.Parse(data.Substring(5).TrimEnd(']'));
 
@@ -1323,6 +1357,13 @@ namespace CNC.Core
 
                     case "CWD":
                         FsCwd = data.Substring(sep + 1).TrimEnd(']');
+                        break;
+
+                    case "MSEL":
+                        var p = data.Substring(sep + 1).TrimEnd(']').Split('|');
+                        MaterialId = int.Parse(p[0]);
+                        MaterialName = p[1];
+                        Message = string.Format("Material: {0} - {1}", MaterialId, MaterialName);
                         break;
 
                     case "MSG":

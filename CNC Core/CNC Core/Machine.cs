@@ -1,7 +1,7 @@
 ﻿/*
  * Machine.cs - part of CNC Core library
  *
- * v0.47 / 2026-01-09 / Io Engineering (Terje Io)
+ * v0.48 / 2026-09-23 / Io Engineering (Terje Io)
  *
  */
 
@@ -50,7 +50,7 @@ namespace CNC.Core
         protected double _rpm = 0d;
         protected bool isRelative = false;
 
-        protected int _tool = 0;
+        protected int _tool = 0, _pendingTool = -1;
 
         protected double rotation = 0d;
         protected double[] offsets = new double[9];
@@ -104,6 +104,7 @@ namespace CNC.Core
             val = GrblParserState.IsActive("S");
             _rpm = val == null ? 0d : double.Parse(val, CultureInfo.InvariantCulture);
             _tool = GrblParserState.Tool == GrblConstants.NO_TOOL ? 0 : int.Parse(GrblParserState.Tool);
+            _pendingTool = -1;
             SelectedTool = null;
             RetractOldZ = GrblParserState.IsActive("G99") == null;
             SpindleRpmMode = GrblParserState.IsActive("G96") == null;
@@ -120,7 +121,7 @@ namespace CNC.Core
                 toolOffsets[i] = SelectedTool == null ? 0d : SelectedTool.Values[i];
 
                 if(LatheUVWMode && i >= 6)
-                {   
+                {
                     if (g28 != null)
                         g28.Values[i] = g28.Values[i - 6];
                     if (g30 != null)
@@ -182,6 +183,7 @@ namespace CNC.Core
                     SelectedTool = toolTable.Where(t => t.Code == _tool.ToString()).FirstOrDefault();
             }
         }
+        public int PendingTool { get { return _pendingTool == -1 ? _tool : _pendingTool; } }
         public bool RetractOldZ { get; protected set; }
         public Tool SelectedTool { get; protected set; }
         public bool IsImperial { get; protected set; }
@@ -235,6 +237,18 @@ namespace CNC.Core
                     g92.Values[i] = token.Values[i];
 
             return G92Active;
+        }
+
+        public Tool GetTool (int tool)
+        {
+            return toolTable.Where(t => t.Code == tool.ToString()).FirstOrDefault();
+        }
+
+        public bool SetPendingTool (int tool)
+        {
+            _pendingTool = tool == 0 || toolTable.Count == 0 || GetTool(tool) != null ? tool : -1;
+
+            return tool == _pendingTool;
         }
 
         protected void setEndP(double[] values, AxisFlags axisFlags)

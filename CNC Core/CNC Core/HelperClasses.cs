@@ -1,7 +1,7 @@
 ﻿/*
  * HelperClasses.cs - part of CNC Controls library for Grbl
  *
- * v0.36 / 2021-11-06 / Io Engineering (Terje Io)
+ * v0.48 / 2026-10-25 / Io Engineering (Terje Io)
  *
  */
 
@@ -303,6 +303,28 @@ namespace CNC.Core
     }
     public static class WaitFor
     {
+        public static bool Response(GrblViewModel grbl, string command, CancellationToken cancellationToken = default(CancellationToken))
+        {
+            bool? res = null;
+      //      CancellationToken cancellationToken = new CancellationToken();
+
+            var t = new Thread(() =>
+            {
+                res = WaitFor.AckResponse<string>(
+                cancellationToken,
+                null,
+                a => grbl.OnResponseReceived += a,
+                a => grbl.OnResponseReceived -= a,
+                5000, () => grbl.ExecuteCommand(command));
+            }); t.Start();
+
+            while (res == null)
+                EventUtils.DoEvents();
+
+            return res == true;
+        }
+
+
         // https://stackoverflow.com/questions/17635440/how-to-wait-for-a-single-event-in-c-with-timeout-and-cancellation
         public static bool SingleEvent<TEvent>(this CancellationToken token, Action<TEvent> handler, Action<Action<TEvent>> subscribe, Action<Action<TEvent>> unsubscribe, int msTimeout, System.Action initializer = null)
         {
@@ -319,6 +341,32 @@ namespace CNC.Core
                     return true;
                 }
                 return false;
+            }
+            finally
+            {
+                unsubscribe(add);
+                q.Dispose();
+            }
+        }
+
+        public static bool Events<TEvent>(this CancellationToken token, Action<TEvent> handler, Action<Action<TEvent>> subscribe, Action<Action<TEvent>> unsubscribe, int msTimeout, System.Action initializer = null)
+        {
+            var q = new BlockingCollection<TEvent>();
+            Action<TEvent> add = item => q.TryAdd(item);
+            subscribe(add);
+            try
+            {
+                initializer?.Invoke();
+                TEvent eventResult;
+                while (!token.IsCancellationRequested && q.TryTake(out eventResult, msTimeout, token))
+                {
+                    handler?.Invoke(eventResult);
+                }
+                return !token.IsCancellationRequested;
+            }
+            catch (OperationCanceledException)
+            {
+                return true;
             }
             finally
             {
