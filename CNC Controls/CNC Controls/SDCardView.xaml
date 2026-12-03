@@ -1,11 +1,11 @@
 ﻿<UserControl x:Class="CNC.Controls.SDCardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:system="clr-namespace:System;assembly=mscorlib"
              xmlns:local="clr-namespace:CNC.Controls"
-             mc:Ignorable="d" 
+             mc:Ignorable="d"
              d:DesignHeight="515" d:DesignWidth="875"
              Loaded="SDCardView_Loaded">
     <UserControl.Resources>
@@ -14,6 +14,7 @@
         <system:String x:Uid="str_uploading" x:Key="Uploading">Uploading...</system:String>
         <system:String x:Uid="str_downloading" x:Key="Downloading">Downloading {0}...</system:String>
         <system:String x:Uid="str_downloadAndRun" x:Key="DownloandRun">Download and run {0}?</system:String>
+        <system:String x:Uid="str_downloadAndView" x:Key="DownloadAndView">Download and view {0}?</system:String>
         <system:String x:Uid="str_runMacro" x:Key="RunMacro">Run macro {0} with no parameters?</system:String>
         <system:String x:Uid="str_transferDone" x:Key="TransferDone">Transfer done.</system:String>
         <system:String x:Uid="str_transferAborted" x:Key="TransferAborted">Transfer aborted.</system:String>
@@ -44,8 +45,12 @@
                 <ContextMenu x:Name="ctxMenu">
                     <MenuItem x:Uid="mnu_run" Header="Run" Click="Run_Click" />
                     <MenuItem x:Uid="mnu_downloadRun" Header="D_ownload and run" Click="DownloadRun_Click" />
+                    <MenuItem x:Uid="mnu_downloadView" Header="Download and _view" Click="DownloadView_Click" />
                     <MenuItem x:Uid="mnu_enableRewind" Header="Enable rewind" IsEnabled="{Binding Path=CanRewind}" IsChecked="{Binding Path=Rewind, Mode=TwoWay}" IsCheckable="True" />
                     <MenuItem x:Uid="mnu_viewAll" Header="List CNC files only" IsEnabled="{Binding Path=CanViewAll}" IsChecked="{Binding Path=ViewAll, Mode=TwoWay, Converter={StaticResource NotConverter}}" IsCheckable="True" Click="ViewAll_Click"/>
+                    <!--->
+                    <MenuItem x:Uid="mnu_download" Header="Down_load" Click="Download_Click" />
+                    -->
                     <MenuItem x:Uid="mnu_delete" Header="Delete" IsEnabled="{Binding Path=CanDelete}" Click="Delete_Click" />
                 </ContextMenu>
             </DataGrid.ContextMenu>

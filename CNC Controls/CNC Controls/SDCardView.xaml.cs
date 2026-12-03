@@ -1,7 +1,7 @@
 /*
  * SDCardView.xaml.cs - part of CNC Controls library for Grbl
  *
- * v0.47 / 2026-03-10 / Io Engineering (Terje Io)
+ * v0.48 / 2026-10-23 / Io Engineering (Terje Io)
  *
  */
 
@@ -44,6 +44,8 @@ using System.Windows.Input;
 using System.Threading;
 using System.Net;
 using Microsoft.Win32;
+using System.Text;
+using System.ComponentModel;
 using CNC.Core;
 
 namespace CNC.Controls
@@ -148,6 +150,8 @@ namespace CNC.Controls
         private void SDCardView_Loaded(object sender, RoutedEventArgs e)
         {
             dgrSDCard.DataContext = GrblSDCard.Files;
+            dgrSDCard.Items.SortDescriptions.Add(new SortDescription("Name", ListSortDirection.Ascending));
+
             //      dgrSDCard.SelectedIndex = 0;
         }
 
@@ -171,13 +175,52 @@ namespace CNC.Controls
             return filename.ToLower().EndsWith(".macro");
         }
 
-        private void DownloadRun_Click(object sender, RoutedEventArgs e)
+        private bool YModemDownload (string path)
         {
-            if (currentFile != null && (int)currentFile["Size"] > 0 && !isMacro((string)currentFile["Name"]) && MessageBox.Show(string.Format((string)FindResource("DownloandRun"), (string)currentFile["Name"]), "ioSender", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) == MessageBoxResult.Yes)
+            bool ok = false;
+            YModem ymodem = new YModem();
+
+            if (Grbl.WaitForResponse(GrblConstants.CMD_YMODEM_DOWNLOAD + path))
+            {
+                ymodem.DataTransferred += Ymodem_DataTransferred;
+                StringBuilder file = ymodem.Download(path);
+
+                if ((ok = file != null))
+                {
+                    int pos;
+                    string block;
+                    var model = DataContext as GrblViewModel;
+
+                    model.SuspendProcessing = true;
+                    GCode.File.AddBlock(path, CNC.Core.Action.New);
+
+                    while (file.Length > 0)
+                    {
+                        if ((block = (pos = gp(file)) == 0 ? string.Empty : file.ToString(0, pos)) != string.Empty)
+                            GCode.File.AddBlock(block, CNC.Core.Action.Add);
+                        file.Remove(0, pos + 1);
+                    }
+
+                    model.SuspendProcessing = false;
+                    GCode.File.AddBlock(string.Empty, CNC.Core.Action.End);
+                    model.Message = string.Empty;
+                }
+            }
+
+            return ok;
+        }
+
+        private bool Download(string message)
+        {
+            bool ok;
+
+            if ((ok = currentFile != null && (int)currentFile["Size"] > 0 && !isMacro((string)currentFile["Name"]) && MessageBox.Show(string.Format(message, (string)currentFile["Name"]), "ioSender", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) == MessageBoxResult.Yes))
             {
                 var model = DataContext as GrblViewModel;
 
-                using (new UIUtils.WaitCursor())
+                if (GrblInfo.DownloadProtocol == "YModem")
+                    ok = YModemDownload((string)currentFile["Name"]);
+                else using (new UIUtils.WaitCursor())
                 {
                     bool? res = null;
                     CancellationToken cancellationToken = new CancellationToken();
@@ -208,7 +251,23 @@ namespace CNC.Controls
                 }
 
                 model.Message = string.Empty;
+            }
 
+            return ok;
+        }
+
+        private void DownloadView_Click(object sender, RoutedEventArgs e)
+        {
+            if(Download((string)FindResource("DownloadAndView")))
+            {
+                Rewind = false;
+            }
+        }
+
+        private void DownloadRun_Click(object sender, RoutedEventArgs e)
+        {
+            if (Download((string)FindResource("DownloandRun")))
+            {
                 if (Rewind)
                     Comms.com.WriteCommand(GrblConstants.CMD_SDCARD_REWIND);
 
@@ -310,7 +369,7 @@ namespace CNC.Controls
 
         private void Ymodem_DataTransferred(long size, long transferred)
         {
-            GrblViewModel model = DataContext as GrblViewModel;
+            var model = DataContext as GrblViewModel; // Casting and direct use crashes the sender on second send!
             model.Message = string.Format((string)FindResource("Transferring"), transferred, size);
         }
 
@@ -322,6 +381,22 @@ namespace CNC.Controls
         private void ViewAll_Click(object sender, RoutedEventArgs e)
         {
             GrblSDCard.Load(DataContext as GrblViewModel, ViewAll);
+        }
+        private int gp(StringBuilder input)
+        {
+            int pos = 0; bool found = false;
+
+            while (!found && pos < input.Length) {
+                if(!(found = input[pos] == '\n' || input[pos] == '\r'))
+                    pos++;
+            }
+
+            return found ? pos : 0;
+        }
+
+        private void Download_Click(object sender, RoutedEventArgs e)
+        {
+            YModemDownload((string)currentFile["Name"]);
         }
 
         private void Delete_Click(object sender, RoutedEventArgs e)

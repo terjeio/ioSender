@@ -51,7 +51,7 @@ namespace CNC.Controls
     public partial class GCodeListControl : UserControl
     {
         public ScrollViewer scroll = null;
- 
+
         public GCodeListControl()
         {
             InitializeComponent();

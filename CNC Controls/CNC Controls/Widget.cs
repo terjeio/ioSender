@@ -308,7 +308,7 @@ namespace CNC.Controls
                         BindingOperations.SetBinding(wTextBox, TextBox.TextProperty, sbinding);
                     }
                     if(widget.Min != double.NaN &&
-                        (widget.DataType == GrblSettingDetails.DataTypes.TEXT || 
+                        (widget.DataType == GrblSettingDetails.DataTypes.TEXT ||
                           widget.DataType == GrblSettingDetails.DataTypes.PASSWORD))
                     {
                         Binding sbinding = new Binding("Text")

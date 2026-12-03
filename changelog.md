@@ -1,5 +1,27 @@
 ## ioSender changelog
 
+2026-12-03: [Release 2.0.48](https://github.com/terjeio/Grbl-GCode-Sender/releases/tag/2.0.48).
+
+* Added Plasma Material support in new tab, available when running grblHAL builds >= 20261020 with [plasma plugin](https://grblhal.org/docs/reference/plugins/#plasma-plugin) enabled.
+
+* Keep THC flyout open in _Grbl_ tab when switching between tabs.
+
+* Improved tool length probing.
+
+* Some minor UI improvements.
+
+* Added support for 5% rapids override, tool radius editing and YModem upload  when available in the controller.
+
+* Fix for Goto coordinate system moving to stale position, ref. issue [#512](https://github.com/terjeio/ioSender/issues/512).
+
+* Added DRO button for zeroing X and Y at the same time.
+
+* Fix for add linenumbers option corrupting lines starting with block delete character. Ref. issue [#509](https://github.com/terjeio/ioSender/issues/509).
+
+* Updated uk-UA translation from PR [#507](https://github.com/terjeio/ioSender/pull/507), added zh-TW translation from PR [#488](https://github.com/terjeio/ioSender/pull/488).
+
+* Fix for jog buttons firing twice on touch screens, ref. issue [#512(https://github.com/terjeio/ioSender/issues/512.
+
 2026-04-29: [Release 2.0.47](https://github.com/terjeio/Grbl-GCode-Sender/releases/tag/2.0.47).
 
 * Fix for incremental arc issues, ref issue [#503](https://github.com/terjeio/ioSender/issues/503) - fix adopted from PR [#504](https://github.com/terjeio/ioSender/pull/504). Broken Z plotting of incremental arcs is also fixed. 

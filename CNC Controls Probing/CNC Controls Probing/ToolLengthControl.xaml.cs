@@ -1,13 +1,13 @@
 ﻿/*
  * ToolLengthControl.cs - part of CNC Probing library
  *
- * v0.46 / 2025-01-19 / Io Engineering (Terje Io)
+ * v0.46 / 2025-01-23 / Io Engineering (Terje Io)
  *
  */
 
 /*
 
-Copyright (c) 2020-2025, Io Engineering (Terje Io)
+Copyright (c) 2020-2026, Io Engineering (Terje Io)
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without modification,
@@ -51,6 +51,7 @@ namespace CNC.Controls.Probing
     {
         private Position g59_3 = null;
         private bool probeFixture = false;
+        private AxisFlags toolAxis, otherAxes;
 
         public ToolLengthControl()
         {
@@ -93,19 +94,27 @@ namespace CNC.Controls.Probing
             if (!probing.Program.Init(AppConfig.Settings.Probing.CheckProbeStatus || !probing.ProbeFixture))
                 return;
 
+            toolAxis = GrblInfo.AxisIndexToFlag(probing.Axis);
+            otherAxes = AxisFlags.None;
+            for (int axis = 0; axis <= GrblConstants.Z_AXIS; axis++)
+            {
+                if(axis != probing.Axis)
+                    otherAxes |= GrblInfo.AxisIndexToFlag(axis);
+            }
+
             probing.Program.Add(string.Format("G91F{0}", probing.ProbeFeedRate.ToInvariantString()));
 
             if (probing.ProbeFixture)
             {
                 g59_3 = new Position(GrblWorkParameters.GetCoordinateSystem("G59.3"));
-                double g59_3_Z = g59_3.Z;
-                g59_3.Z = System.Math.Min(probing.Grbl.HomePosition.Z, g59_3.Z + probing.Depth);
-                probing.Program.AddRapidToMPos(probing.Grbl.HomePosition, AxisFlags.Z);
-                probing.Program.AddRapidToMPos(g59_3, AxisFlags.X | AxisFlags.Y);
-                probing.Program.AddRapidToMPos(g59_3, AxisFlags.Z);
-                g59_3.Z = g59_3_Z;
+                double tmp = g59_3.Values[probing.Axis];
+                g59_3.Values[probing.Axis] = System.Math.Min(probing.Grbl.HomePosition.Values[probing.Axis], g59_3.Values[probing.Axis]);
+                probing.Program.AddRapidToMPos(probing.Grbl.HomePosition, toolAxis);
+                probing.Program.AddRapidToMPos(g59_3, otherAxes);
+                probing.Program.AddRapidToMPos(g59_3, toolAxis);
+                g59_3.Values[probing.Axis] = tmp;
             }
-            probing.Program.AddProbingAction(AxisFlags.Z, true);
+            probing.Program.AddProbingAction(toolAxis, true);
             probing.Program.Execute(true);
             OnCompleted();
         }
@@ -129,27 +138,27 @@ namespace CNC.Controls.Probing
                 //else
                 if (probing.ReferenceToolOffset)
                 {
-                    probing.TloReference = pos.Z; // linear axis?
-                    probing.Grbl.ExecuteCommand("G49");
+                    probing.TloReference = pos.Values[probing.Axis];
+                    probing.Grbl.ExecuteCommand("G49"); // clear tool offset
                 }
 
                 if (probing.AddAction)
                 {
-                    ok = probing.GotoMachinePosition(pos, AxisFlags.Z);
+                    ok = probing.GotoMachinePosition(pos, toolAxis);
 
                     if (probing.ProbeFixture)
-                        pos.Z = probing.FixtureHeight;
+                        pos.Values[probing.Axis] = probing.FixtureHeight;
                     else
-                        pos.Z = probing.WorkpieceHeight + probing.TouchPlateHeight;
+                        pos.Values[probing.Axis] = probing.WorkpieceHeight + probing.TouchPlateHeight;
 
                     if (probing.CoordinateMode == ProbingViewModel.CoordMode.G92)
-                        probing.WaitForResponse("G92" + pos.ToString(AxisFlags.Z));
+                        probing.WaitForResponse("G92" + pos.ToString(toolAxis));
                     else
-                        probing.WaitForResponse(string.Format("G10L20P{0}{1}", probing.CoordinateSystem, pos.ToString(AxisFlags.Z)));
+                        probing.WaitForResponse(string.Format("G10L20P{0}{1}", probing.CoordinateSystem, pos.ToString(toolAxis)));
                 }
                 else if(!probing.ReferenceToolOffset)
                 {
-                    double tlo = pos.Z;
+                    double tlo = pos.Values[probing.Axis];
 
                     if (!probing.ProbeFixture)
                     {
@@ -157,10 +166,24 @@ namespace CNC.Controls.Probing
                             tlo -= probing.TloReference;
                     }
                     else if ((ok = probing.WaitForWcoUpdate() && probing.WaitForResponse(GrblConstants.CMD_GETNGCPARAMETERS)))
-                        tlo = tlo - (probing.Grbl.WorkPositionOffset.Z - probing.Grbl.ToolOffset.Z) - probing.FixtureHeight;
+                    {
+                        //if (GrblInfo.Build < 20260921 ? probing.Grbl.IsTloReferenceSet : GrblWorkParameters.Toolsetter.IsAt(pos))
+                        //{
+                        //    tlo = tlo - probing.TloReference;
+                        //    probing.StartPosition.Values[probing.Axis] += tlo;
+                        //}
+                        //else
+                        {
+                            // set tool offset to machine bed or toolsetter top
+                            tlo = tlo - (probing.Grbl.WorkPositionOffset.Values[probing.Axis] - probing.Grbl.ToolOffset.Values[probing.Axis]) - probing.FixtureHeight;
+                        }
+                    }
 
                     if (ok)
-                        probing.Grbl.ExecuteCommand("G43.1Z" + tlo.ToInvariantString(probing.Grbl.Format));
+                    {
+                        pos.Values[probing.Axis] = tlo;
+                        probing.Grbl.ExecuteCommand("G43.1" + pos.ToString(toolAxis));
+                    }
                 }
 
                 //if (probing.Tool != "0")
@@ -168,16 +191,17 @@ namespace CNC.Controls.Probing
 
                 // Go back to origin
                 if (probing.ProbeFixture) {
-                    probing.GotoMachinePosition(probing.Grbl.HomePosition, AxisFlags.Z);
-                    probing.GotoMachinePosition(probing.StartPosition, AxisFlags.X | AxisFlags.Y);
+                    probing.GotoMachinePosition(probing.Grbl.HomePosition, toolAxis);
+                    probing.GotoMachinePosition(probing.StartPosition, otherAxes);
                 }
-                probing.GotoMachinePosition(probing.StartPosition, AxisFlags.Z);
+                probing.GotoMachinePosition(probing.StartPosition, toolAxis);
             }
 
             if (probing.ReferenceToolOffset)
             {
                 probing.ReferenceToolOffset = !ok;
                 probing.Grbl.ExecuteCommand("$TLR"); // Set tool length offset reference in controller
+                GrblWorkParameters.Get();
             }
 
             if (!probing.Grbl.IsParserStateLive) {

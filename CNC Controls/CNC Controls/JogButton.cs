@@ -1,7 +1,7 @@
 ﻿/*
  * JogButton.cs - part of CNC Controls library
  *
- * v0.47 / 2026-02-11 / Io Engineering (Terje Io)
+ * v0.48 / 2026-05-25 / Io Engineering (Terje Io)
  *
  */
 
@@ -48,6 +48,8 @@ namespace CNC.Controls
         public event EventHandler JogStart;
         public event EventHandler JogEnd;
 
+        private bool eventDown = false;
+
         public JogButton() :base()
         {
             Width = 60;
@@ -58,13 +60,21 @@ namespace CNC.Controls
         protected override void OnTouchDown(TouchEventArgs e)
         {
             base.OnTouchDown(e);
-            JogStart?.Invoke(this, e);
+            if (!eventDown)
+            {
+                eventDown = true;
+                JogStart?.Invoke(this, e);
+            }
         }
 
         protected override void OnTouchUp(TouchEventArgs e)
         {
             base.OnTouchUp(e);
-            JogEnd?.Invoke(this, e);
+            if (eventDown)
+            {
+                eventDown = false;
+                JogEnd?.Invoke(this, e);
+            }
         }
 
         //protected override void OnTouchLeave(TouchEventArgs e)
@@ -82,13 +92,21 @@ namespace CNC.Controls
         protected override void OnMouseUp(MouseButtonEventArgs e)
         {
             base.OnMouseUp(e);
-            JogEnd?.Invoke(this, e);
+            if (eventDown)
+            {
+                eventDown = false;
+                JogEnd?.Invoke(this, e);
+            }
         }
 
         protected override void OnMouseDown(MouseButtonEventArgs e)
         {
             base.OnMouseDown(e);
-            JogStart?.Invoke(this, e);
+            if (!eventDown)
+            {
+                eventDown = true;
+                JogStart?.Invoke(this, e);
+            }
         }
 
         //protected override void OnMouseLeave(MouseEventArgs e)

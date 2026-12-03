@@ -1,7 +1,7 @@
 ﻿/*
  * OverrideControl.xaml.cs - part of CNC Controls library
  *
- * v0.47 / 2026-02-21 / Io Engineering (Terje Io)
+ * v0.48 / 2026-09-15 / Io Engineering (Terje Io)
  *
  */
 
@@ -139,6 +139,9 @@ namespace CNC.Controls
             {
                 switch((int)SliderValue)
                 {
+                    case 5:
+                        cmd.SetValue(CoarsePlusCommand, len++);
+                        break;
                     case 25:
                         cmd.SetValue(CoarseMinusCommand, len++);
                         break;

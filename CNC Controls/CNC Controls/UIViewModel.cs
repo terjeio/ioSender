@@ -1,13 +1,13 @@
 ﻿/*
  * UIViewModel.cs - part of CNC Controls library for Grbl
  *
- * v0.27 / 2020-09-19 / Io Engineering (Terje Io)
+ * v0.48 / 2026-11-01 / Io Engineering (Terje Io)
  *
  */
 
 /*
 
-Copyright (c) 2020, Io Engineering (Terje Io)
+Copyright (c) 2020-2026, Io Engineering (Terje Io)
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without modification,
@@ -49,12 +49,13 @@ namespace CNC.Controls
     //public class CNCView
     //{
     //    public string Label { get; set; }
-    //    public ICNCView View { get; set; } 
+    //    public ICNCView View { get; set; }
     //}
 
     public class UIViewModel : ViewModelBase
     {
         private ICNCView _currentView = null;
+        private UserControl _lastFlyout = null;
 
         public UIViewModel()
         {
@@ -82,11 +83,14 @@ namespace CNC.Controls
             {
                 if (value != _currentView)
                 {
+                    bool wasgrbl = _currentView != null && _currentView.ViewType == ViewType.GRBL;
                     _currentView = value;
                     foreach (SidebarItem cmd in SidebarItems)
                     {
                         cmd.IsEnabled = _currentView.ViewType == ViewType.GRBL || _currentView.ViewType == ViewType.Probing;
-                        cmd.Visibility = Visibility.Hidden;
+                        if (wasgrbl && cmd.Visibility == Visibility.Visible)
+                            _lastFlyout = wasgrbl && cmd.Visibility == Visibility.Visible && cmd.View is THCMonitorControl ? cmd.View : null;
+                        cmd.Visibility = _currentView.ViewType == ViewType.GRBL && cmd.View == _lastFlyout ? Visibility.Visible : Visibility.Hidden;
                     }
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(CurrentViewType));

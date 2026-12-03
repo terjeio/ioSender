@@ -1,11 +1,11 @@
 ﻿<UserControl x:Class="CNC.Controls.ToolView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:CNC.Controls"
              xmlns:gcode="clr-namespace:CNC.GCode;assembly=CNC.Core"
-             mc:Ignorable="d" 
+             mc:Ignorable="d"
              d:DesignHeight="515" d:DesignWidth="875">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -14,8 +14,12 @@
                 <ResourceDictionary>
                     <FrameworkElement x:Key="ProxyElement" DataContext="{Binding}"/>
                 </ResourceDictionary>
+                <ResourceDictionary>
+                    <local:BoolToVisibleConverter x:Key="IsVisibleConverter" />
+                </ResourceDictionary>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
+
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -41,19 +45,24 @@
                     </DataGridTextColumn.Visibility>
                 </DataGridTextColumn>
                 <DataGridTextColumn Header="Z" Binding="{Binding Z}" Width="70"/>
+                <DataGridTextColumn Header="Radius" Binding="{Binding R}" Width="70">
+                    <DataGridTextColumn.Visibility>
+                        <Binding Converter="{StaticResource IsVisibleConverter}" Source="{StaticResource ProxyElement}" Path="DataContext.IsToolRadiusSupported" />
+                    </DataGridTextColumn.Visibility>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="300"/>
             </DataGrid.Columns>
         </DataGrid>
         <StackPanel Grid.Column="1" HorizontalAlignment="Left" Margin="20,15,0,0" VerticalAlignment="Top">
             <StackPanel Orientation="Horizontal">
                 <Label x:Uid="lbl_tool" x:Name="lblTool" Content="Tool:" HorizontalContentAlignment="Right" HorizontalAlignment="Right" Margin="37,0,0,0" VerticalAlignment="Top"/>
-                <TextBox x:Name="txtTool" HorizontalAlignment="Left" Height="23" TextWrapping="NoWrap" VerticalAlignment="Top" Width="25" IsReadOnly="True"/>
+                <TextBox x:Name="txtTool" Text="{Binding Path=offset.Code, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Left" Height="23" TextWrapping="NoWrap" VerticalAlignment="Top" Width="25" IsReadOnly="True"/>
             </StackPanel>
-            <local:CoordValueSetControl x:Uid="lbl_xAxis" x:Name="cvXOffset" Label="X axis:" Tag="X" Value="{Binding Path=offset.X, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}" Click="cvOffset_Click"/>
-            <local:CoordValueSetControl x:Uid="lbl_yAxis" x:Name="cvYOffset" Label="Y axis:" Tag="Y" Value="{Binding Path=offset.Y, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}" Style="{StaticResource YAxisVisibleStyle}" Click="cvOffset_Click"/>
-            <local:CoordValueSetControl x:Uid="lbl_zAxis" x:Name="cvZOffset" Label="Z axis:" Tag="Z" Value="{Binding Path=offset.Z, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}" Click="cvOffset_Click"/>
-            <local:CoordValueSetControl x:Uid="lbl_tipRadius" x:Name="cvTipRadius" Label="Tip radius:" Tag="R" IsEnabled="False" Click="cvOffset_Click"/>
-            <StackPanel Orientation="Horizontal" Margin="5,5">
+            <local:CoordValueSetControl x:Uid="lbl_xAxis" x:Name="cvXOffset" Label="X axis:" Tag="X" Value="{Binding Path=tool.X, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}" Click="cvOffset_Click"/>
+            <local:CoordValueSetControl x:Uid="lbl_yAxis" x:Name="cvYOffset" Label="Y axis:" Tag="Y" Value="{Binding Path=tool.Y, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}" Style="{StaticResource YAxisVisibleStyle}" Click="cvOffset_Click"/>
+            <local:CoordValueSetControl x:Uid="lbl_zAxis" x:Name="cvZOffset" Label="Z axis:" Tag="Z" Value="{Binding Path=tool.Z, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}" Click="cvOffset_Click"/>
+            <local:CoordValueSetControl x:Uid="lbl_tipRadius" x:Name="cvTipRadius" Label="Tip radius:" Tag="R" Value="{Binding Path=tool.R, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}" Visibility="{Binding Path=IsToolRadiusSupported, Mode=OneWay, Converter={StaticResource IsVisibleConverter}}" IsEnabled="{Binding IsToolRadiusVisible, Mode=OneWay}" Click="cvOffset_Click"/>
+            <StackPanel Orientation="Horizontal" Height="28"  Margin="5,5">
                 <Button x:Uid="btn_currPos" x:Name="btnCurrPos" Content="Get current position" Margin="3,0" Click="btnCurrPos_Click"/>
                 <Button x:Uid="btn_clear" x:Name="btnClear" Content="Clear all" Click="btnClearAll_Click"/>
                 <Button x:Uid="btn_setAll" x:Name="btnSetAll" Content="Set all" Margin="3,0" Click="btnSetAll_Click"/>

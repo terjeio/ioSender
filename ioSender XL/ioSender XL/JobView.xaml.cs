@@ -1,7 +1,7 @@
 /*
  * JobView.xaml.cs - part of ioSender
  *
- * v0.47 / 2026-04-29 / Io Engineering (Terje Io)
+ * v0.48 / 2026-10-26 / Io Engineering (Terje Io)
  *
  */
 
@@ -427,6 +427,7 @@ namespace GCode_Sender
             MainWindow.EnableView(true, ViewType.Offsets);
             MainWindow.EnableView(true, ViewType.GRBLConfig);
 
+            MainWindow.ShowView(GrblInfo.THCMode && GrblInfo.Build > 20261020, ViewType.Materials);
             if (GrblInfo.THCMode && thcFlyout == null)
                 MainWindow.UIViewModel.SidebarItems.Add(thcFlyout = new SidebarItem(MainWindow.ui.thcControl));
 

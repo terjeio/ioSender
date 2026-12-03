@@ -176,7 +176,7 @@ namespace CNC.Controls
                         keyboard.AddFunction(KeyJogWplus, null);
                         keyboard.AddFunction(KeyJogWminus, null);
                     }
-                    
+
                     if (AppConfig.Settings.Jog.Mode != JogConfig.JogMode.Keypad)
                     {
                         keyboard.AddHandler(Key.End, ModifierKeys.None, EndJog, false);

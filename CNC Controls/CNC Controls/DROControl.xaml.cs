@@ -1,7 +1,7 @@
 ﻿/*
  * DROControl.xaml.cs - part of CNC Controls library
  *
- * v0.47 / 2026-01-16 / Io Engineering (Terje Io)
+ * v0.48 / 2026-07-10 / Io Engineering (Terje Io)
  *
  */
 
@@ -179,6 +179,10 @@ namespace CNC.Controls
         {
             AxisPositionChanged("ALL", 0.0d);
         }
+        void btnZeroXY_Click(object sender, EventArgs e)
+        {
+            AxisPositionChanged("XY", 0.0d);
+        }
 
         private bool ZeroAxes(Key key)
         {
@@ -253,15 +257,23 @@ namespace CNC.Controls
                     position /= MeasureViewModel.MM_PER_INCH;
             }
 
-            if (axis == "ALL")
+            switch (axis)
             {
-                string s = "G90G10L20P0";
-                foreach (int i in GrblInfo.AxisFlags.ToIndices())
-                    s += GrblInfo.AxisIndexToLetter(i) + "{0}";
-                (DataContext as GrblViewModel).ExecuteCommand(string.Format(s, position.ToInvariantString(GrblParserState.IsMetric ? "F3" : "F4")));
+                case "ALL":
+                    string s = "G90G10L20P0";
+                    foreach (int i in GrblInfo.AxisFlags.ToIndices())
+                        s += GrblInfo.AxisIndexToLetter(i) + "{0}";
+                    (DataContext as GrblViewModel).ExecuteCommand(string.Format(s, position.ToInvariantString(GrblParserState.IsMetric ? "F3" : "F4")));
+                    break;
+
+                case "XY":
+                    (DataContext as GrblViewModel).ExecuteCommand(string.Format("G10L20P0X{0}Y{0}", position.ToInvariantString(GrblParserState.IsMetric ? "F3" : "F4")));
+                    break;
+
+                default:
+                    (DataContext as GrblViewModel).ExecuteCommand(string.Format("G10L20P0{0}{1}", axis, position.ToInvariantString(GrblParserState.IsMetric ? "F3" : "F4")));
+                    break;
             }
-            else
-                (DataContext as GrblViewModel).ExecuteCommand(string.Format("G10L20P0{0}{1}", axis, position.ToInvariantString(GrblParserState.IsMetric ? "F3" : "F4")));
         }
     }
 }

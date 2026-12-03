@@ -307,7 +307,7 @@ namespace CNC.Controls.Lathe
         public ActiveProfile ActiveProfile { get; private set; }
 
         public string ProfileName { get; private set; }
-  
+
         public ObservableCollection<ProfileData> Profiles { get { return profile.profiles; } }
 
         public static double zdir { get; private set; } = -1d;

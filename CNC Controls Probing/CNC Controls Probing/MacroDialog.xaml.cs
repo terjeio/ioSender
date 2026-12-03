@@ -69,7 +69,7 @@ namespace CNC.Controls.Probing
 
         private void Window_Closed(object sender, EventArgs e)
         {
-//            if((DataContext as ProbeMacroData).SelectedMacro != null & 
+//            if((DataContext as ProbeMacroData).SelectedMacro != null &
         }
     }
 }

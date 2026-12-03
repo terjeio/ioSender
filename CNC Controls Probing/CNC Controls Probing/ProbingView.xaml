@@ -1,12 +1,12 @@
 ﻿<UserControl x:Class="CNC.Controls.Probing.ProbingView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:system="clr-namespace:System;assembly=mscorlib"
              xmlns:Controls="clr-namespace:CNC.Controls;assembly=CNC.Controls.WPF"
              xmlns:local="clr-namespace:CNC.Controls.Probing"
-             mc:Ignorable="d" 
+             mc:Ignorable="d"
              d:DesignHeight="515" d:DesignWidth="900"
              Loaded="UserControl_Loaded"
              SizeChanged="ProbingView_SizeChanged">
@@ -55,7 +55,7 @@
                         ItemsSource="{Binding Path=Profiles}"
                         SelectedItem="{Binding Path=Profile, Mode=TwoWay}"
                         DisplayMemberPath="Name"
-                        SelectedValuePath="Id" 
+                        SelectedValuePath="Id"
                     />
                     <Button x:Uid="btn_addProfile" x:Name="btnAddProfile" Content="..." HorizontalAlignment="Right" VerticalAlignment="Center" Width="22" Height="22" Focusable="False" Click="btnAddProfile_Click" Margin="4,0,0,0">
                         <Button.ContextMenu>

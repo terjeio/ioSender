@@ -270,7 +270,7 @@ namespace CNC.Converters
                                     }
                                     break;
 
-                                case "PD": 
+                                case "PD":
                                 case "PU":
                                     {
                                         HPGLCommand hpgl = new HPGLCommand();
@@ -594,7 +594,7 @@ namespace CNC.Converters
                 {
                     fix(polygon);
                     polygon.IsClockwise = isPolygonClockwise(polygon);
-                } 
+                }
                 else
                     polygon = null;
             }

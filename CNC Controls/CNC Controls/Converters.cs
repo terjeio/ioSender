@@ -405,7 +405,7 @@ namespace CNC.Controls
             Converters.grblState.Value.TryGetValue(((GrblState)value).State, out result);
             int substate = ((GrblState)value).State == GrblStates.Alarm && ((GrblState)value).LastAlarm > 0 ? ((GrblState)value).LastAlarm : ((GrblState)value).Substate;
 
-            if (value is GrblState && ((GrblState)value).State != GrblStates.Unknown) 
+            if (value is GrblState && ((GrblState)value).State != GrblStates.Unknown)
                 result = (result == string.Empty ? ((GrblState)value).State.ToString().ToUpper() : result) + (substate == -1 ? "" : (":" + substate.ToString()));
 
             return result;

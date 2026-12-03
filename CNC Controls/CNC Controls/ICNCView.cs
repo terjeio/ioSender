@@ -1,13 +1,13 @@
 ﻿/*
  * ICNCView.cs - part of CNC Controls library for Grbl
  *
- * v0.31 / 2021-04-27 / Io Engineering (Terje Io)
+ * v0.48 / 2026-10-21 / Io Engineering (Terje Io)
  *
  */
 
 /*
 
-Copyright (c) 2018-2021, Io Engineering (Terje Io)
+Copyright (c) 2018-2026, Io Engineering (Terje Io)
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without modification,
@@ -51,6 +51,7 @@ namespace CNC.Controls
         PIDTuner,
         SDCard,
         Tools,
+        Materials,
         TrinamicTuner,
         GCodeViewer,
         SpindleLinearizer,

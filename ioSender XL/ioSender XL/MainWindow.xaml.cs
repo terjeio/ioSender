@@ -1,7 +1,7 @@
 /*
  * MainWindow.xaml.cs - part of ioSender
  *
- * v0.47 / 2026-04-29 / Io Engineering (Terje Io)
+ * v0.48 / 2026-12-03 / Io Engineering (Terje Io)
  *
  */
 
@@ -56,7 +56,7 @@ namespace GCode_Sender
 
     public partial class MainWindow : Window
     {
-        private const string version = "2.0.47";
+        private const string version = "2.0.48";
         public static MainWindow ui = null;
         public static CNC.Controls.Viewer.Viewer GCodeViewer = null;
         public static UIViewModel UIViewModel { get; } = new UIViewModel();
@@ -372,11 +372,13 @@ namespace GCode_Sender
             return tab != null && enable;
         }
 
-        public static void ShowView(bool show, ViewType view)
+        public static bool ShowView(bool show, ViewType view)
         {
             TabItem tab = getTab(view);
-            if (tab != null && !show)
+            if (tab != null && !(tab.IsEnabled = show))
                 ui.tabMode.Items.Remove(tab);
+
+            return tab != null && show;
         }
 
         public static bool IsViewVisible(ViewType view)

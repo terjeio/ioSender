@@ -1,13 +1,13 @@
 /*
  * ToolView.xaml.cs - part of CNC Controls library
  *
- * v0.42 / 2023-03-21 / Io Engineering (Terje Io)
+ * v0.48 / 2026-09-23 / Io Engineering (Terje Io)
  *
  */
 
 /*
 
-Copyright (c) 2018-2023, Io Engineering (Terje Io)
+Copyright (c) 2018-2026, Io Engineering (Terje Io)
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without modification,
@@ -62,7 +62,7 @@ namespace CNC.Controls
             parameters.PropertyChanged += Parameters_PropertyChanged;
         }
 
-        public Position offset { get; private set; } = new Position();
+        public Tool tool { get; private set; } = new Tool("0");
 
         #region Methods and properties required by CNCView interface
 
@@ -104,7 +104,7 @@ namespace CNC.Controls
                 case nameof(GrblViewModel.MachinePosition):
                     if (!(awaitCoord = double.IsNaN(parameters.MachinePosition.Values[0])))
                     {
-                        offset.Set(parameters.MachinePosition);
+                        tool.Set(parameters.MachinePosition);
                         parameters.SuspendPositionNotifications = true;
                         parameters.Clear();
                         parameters.MachinePosition.Clear();
@@ -131,12 +131,13 @@ namespace CNC.Controls
             {
                 selectedTool = (Tool)e.AddedItems[0];
 
-                for (var i = 0; i < offset.Values.Length; i++)
+                for (var i = 0; i < tool.Values.Length; i++)
                 {
-                    if (double.IsNaN(offset.Values[i])) offset.Values[i] = 120; // workaround for binding not propagating
+                    if (double.IsNaN(tool.Values[i])) tool.Values[i] = 120; // workaround for binding not propagating
 
-                    offset.Values[i] = selectedTool.Values[i];
+                    tool.Values[i] = selectedTool.Values[i];
                 }
+                tool.R = selectedTool.R;
                 txtTool.Text = selectedTool.Code;
             }
             else
@@ -150,27 +151,27 @@ namespace CNC.Controls
 
         void saveOffset(string axis)
         {
-            string axes;
-            Position newpos = new Position(offset);
+            string values;
+            Tool newpos = new Tool(tool);
 
             newpos.X = GrblWorkParameters.ConvertX(GrblWorkParameters.LatheMode, GrblParserState.LatheMode, selectedTool.X);
 
             switch (axis)
             {
                 case "R":
-                    axes = "R{4}";
+                    values = "R" + newpos.R.ToInvariantString();
                     break;
 
                 case "All":
-                    axes = newpos.ToString(GrblInfo.AxisFlags);
+                    values = newpos.OffsetsToString(GrblInfo.AxisFlags) + (cvTipRadius.IsEnabled ? "R" + newpos.R.ToInvariantString() : string.Empty);
                     break;
 
-                default:                    
-                    axes = newpos.ToString(GrblInfo.AxisLetterToFlag(axis));
+                default:
+                    values = newpos.OffsetsToString(GrblInfo.AxisLetterToFlag(axis));
                     break;
             }
 
-            Comms.com.WriteCommand(string.Format("G10L1P{0}{1}", selectedTool.Code, axes));
+            Comms.com.WriteCommand(string.Format("G10L1P{0}{1}", selectedTool.Code, values));
         }
 
         void cvOffset_Click(object sender, RoutedEventArgs e)
@@ -179,8 +180,11 @@ namespace CNC.Controls
             {
                 string axisletter = (string)((CoordValueSetControl)sender).Tag;
                 int axis = GrblInfo.AxisLetterToIndex(axisletter);
+                if (axis == -1)
+                    selectedTool.R = tool.R;
+                else
+                    selectedTool.Values[axis] = tool.Values[axis];
 
-                selectedTool.Values[axis] = offset.Values[axis];
                 saveOffset(axisletter);
             }
         }
@@ -189,8 +193,9 @@ namespace CNC.Controls
         {
             if (selectedTool != null)
             {
-                for (var i = 0; i < offset.Values.Length; i++)
-                    selectedTool.Values[i] = offset.Values[i];
+                selectedTool.R = tool.R;
+                for (var i = 0; i < tool.Values.Length; i++)
+                    selectedTool.Values[i] = tool.Values[i];
             }
 
             saveOffset("All");
@@ -200,8 +205,9 @@ namespace CNC.Controls
         {
             if (selectedTool != null)
             {
-                for (var i = 0; i < offset.Values.Length; i++)
-                    offset.Values[i] = selectedTool.Values[i] = 0d;
+                tool.R = 0d;
+                for (var i = 0; i < tool.Values.Length; i++)
+                    tool.Values[i] = selectedTool.Values[i] = 0d;
 
                 saveOffset("All");
             }

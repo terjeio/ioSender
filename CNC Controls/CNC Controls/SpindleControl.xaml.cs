@@ -1,7 +1,7 @@
 ﻿/*
  * SpindleControl.xaml.cs - part of CNC Controls library
  *
- * v0.47 / 2026-02-05 / Io Engineering (Terje Io)
+ * v0.48 / 2026-11-04 / Io Engineering (Terje Io)
  *
  */
 
@@ -112,12 +112,15 @@ namespace CNC.Controls
         {
             var p = DataContext as GrblViewModel;
 
-            if(p.GrblState.State == GrblStates.Hold)
+            if(p.GrblError != 0)
+                p.ExecuteCommand(string.Empty);
+
+            if (p.GrblState.State == GrblStates.Hold)
                 p.ExecuteCommand(((char)GrblConstants.CMD_SPINDLE_OVR_STOP).ToString());
             else
             {
                 string rpm = p.ProgrammedRPM == 0d ? "S" + p.RPM.ToInvariantString() : "";
-                (DataContext as GrblViewModel).ExecuteCommand(string.Format((string)((RadioButton)sender).Tag, rpm));
+                p.ExecuteCommand(string.Format((string)((RadioButton)sender).Tag, rpm));
             }
         }
 
@@ -138,7 +141,6 @@ namespace CNC.Controls
                 else
                     (DataContext as GrblViewModel).ExecuteCommand(string.Format(GrblCommand.SpindleChange, ((Spindle)e.AddedItems[0]).SpindleNum));
             }
-            // TODO: add disable of CCW and RPM based on caps
         }
     }
 }

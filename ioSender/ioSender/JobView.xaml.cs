@@ -1,7 +1,7 @@
 /*
  * JobView.xaml.cs - part of ioSender
  *
- * v0.47 / 2026-04-29 / Io Engineering (Terje Io)
+ * v0.48 / 2026-10-26 / Io Engineering (Terje Io)
  *
  */
 
@@ -410,15 +410,16 @@ namespace GCode_Sender
             else
                 MainWindow.ShowView(false, ViewType.Tools);
 
-            if(GrblInfo.HasProbe && GrblSettings.ReportProbeCoordinates)
+            if (GrblInfo.HasProbe && GrblSettings.ReportProbeCoordinates)
                 MainWindow.EnableView(true, ViewType.Probing);
 
             MainWindow.EnableView(true, ViewType.Offsets);
             MainWindow.EnableView(true, ViewType.GRBLConfig);
 
-            if(GrblInfo.THCMode && thcFlyout == null)
+            MainWindow.ShowView(GrblInfo.THCMode && GrblInfo.Build > 20261020, ViewType.Materials);
+            if (GrblInfo.THCMode && thcFlyout == null)
                 MainWindow.UIViewModel.SidebarItems.Add(thcFlyout = new SidebarItem(MainWindow.ui.thcControl));
-
+    
             return true;
         }
 

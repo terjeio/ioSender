@@ -9,8 +9,8 @@
  * Parameters extracted from original code by Stephan Brunker (written in FreeBasic)
  *
  * Project Homepage:
- * www.sourceforge.net/p/mach3threadinghelper 
- * 
+ * www.sourceforge.net/p/mach3threadinghelper
+ *
  */
 
 /*
@@ -522,7 +522,7 @@ namespace CNC.Controls.Lathe
             Inside  = 0x02,
             Both = 0x03
         }
-                                                                           
+
         public static DataTable data;
         public static DataTable tpimap;
         public static Dictionary<Thread.Type, string> type = new Dictionary<Thread.Type, string>();

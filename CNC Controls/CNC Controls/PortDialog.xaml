@@ -40,7 +40,7 @@
                             ItemsSource="{Binding Path=Com.Ports}"
                             SelectedValue="{Binding Path=Com.SelectedPort, Mode=TwoWay}"
                             DisplayMemberPath="FullName"
-                            SelectedValuePath="Name" 
+                            SelectedValuePath="Name"
                          />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
@@ -92,8 +92,8 @@
             </TabItem>
         </TabControl>
         <StackPanel Height="23" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,110,0,5">
-            <Button x:Uid="btn_ok" x:Name="btnOk" Content="Ok" Height="23" Width="70" Click="btnOk_Click"/>
-            <Button x:Uid="btn_cancel" x:Name="btnCancel" Content="Cancel" Margin="5,0,0,0" Height="23" Width="70" Click="btnCancel_Click"/>
+            <Button x:Uid="btn_ok" x:Name="btnOk" Content="Ok" IsDefault="True" Height="23" Width="70" Click="btnOk_Click"/>
+            <Button x:Uid="btn_cancel" x:Name="btnCancel" IsCancel="True" Content="Cancel" Margin="5,0,0,0" Height="23" Width="70" Click="btnCancel_Click"/>
         </StackPanel>
     </Grid>
 </Window>

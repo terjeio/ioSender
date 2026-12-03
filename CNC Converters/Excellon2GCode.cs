@@ -321,7 +321,7 @@ namespace CNC.Converters
                 OutputG81(target);
             }
 
-            lastPos = target;    
+            lastPos = target;
         }
 
         void OutputG81(Point3D pos)

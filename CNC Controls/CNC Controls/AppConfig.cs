@@ -308,7 +308,7 @@ namespace CNC.Controls
 
         private void Default_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            OnPropertyChanged(nameof(ColorMode));   
+            OnPropertyChanged(nameof(ColorMode));
         }
 
         public static AppConfig Settings { get { return settings.Value; } }

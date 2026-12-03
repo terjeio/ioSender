@@ -131,7 +131,7 @@ namespace CNC.Controls
             double v = (double)value;
             return (!v.Equals(double.PositiveInfinity));
         }
-                   
+
         public Control Field { get { return data; } }
 
         public void Clear()

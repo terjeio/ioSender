@@ -274,7 +274,7 @@ namespace CNC.Controls
                     break;
             }
         }
-    
+  
         void PlotGrid ()
         {
             SGPlot.Children.Clear();

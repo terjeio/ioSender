@@ -48,7 +48,7 @@ namespace CNC.Controls
     /// <summary>
     /// Interaction logic for FileControl.xaml
     /// </summary>
-    /// 
+    ///
 
     public partial class FileActionControl : UserControl
     {

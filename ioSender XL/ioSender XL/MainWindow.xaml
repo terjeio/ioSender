@@ -142,6 +142,9 @@
             <TabItem x:Uid="tab_tools" x:Name="tabTools" Header="Tools">
                 <cnccontrols:ToolView x:Name="toolControl"/>
             </TabItem>
+            <TabItem x:Uid="tab_materials" x:Name="tabMaterials" Header="Materials">
+                <cnccontrols:MaterialView x:Name="materialControl"/>
+            </TabItem>
             <TabItem x:Uid="tab_trinamic" x:Name="tabTrinamic" Header="Trinamic tuner">
                 <cnccontrols:TrinamicView x:Name="toolTrinamic"/>
             </TabItem>

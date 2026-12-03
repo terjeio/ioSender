@@ -99,6 +99,6 @@ namespace CNC.Controls
             catch
             {
             }
-        } 
+        }
     }
 }

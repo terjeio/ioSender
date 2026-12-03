@@ -1,6 +1,10 @@
+------------------------------------------------------------------------------
+COPYRIGHT NOTICE FOR ioSender:
+------------------------------------------------------------------------------
+
 BSD 3-Clause License
 
-Copyright (c) 2019-2023, Io Engineering (Terje Io)
+Copyright (c) 2019-2026, Terje Io
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -27,3 +31,213 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+COPYRIGHT NOTICE(S) FOR WORK CONTAINED IN THIS SOFTWARE:
+------------------------------------------------------------------------------
+
+NOTE: the source code is not provided - only precompiled libraries (.dll's).
+
+ToggleSwitch library.
+---------------------
+
+https://github.com/ejensen/toggle-switch-control
+
+From ToggleSwitch.csproj:
+
+    <RepositoryUrl>https://github.com/ejensen/toggle-switch-control</RepositoryUrl>
+    <Company>Yeti Labs</Company>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Authors>Eric Jensen</Authors>
+    <Version>1.2.0</Version>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+
+From files:
+
+﻿//-----------------------------------------------------------------------
+// <copyright file="DropShadowTextBlock.cs" company="Microsoft Corporation copyright 2008.">
+// (c) 2008 Microsoft Corporation. All rights reserved.
+// This source is subject to the Microsoft Public License.
+// See http://www.microsoft.com/resources/sharedsource/licensingbasics/sharedsourcelicenses.mspx.
+// </copyright>
+// <date>09-Oct-2008</date>
+// <author>Martin Grayson</author>
+// <summary>A control that displays text, with a drop shadow.</summary>
+//-----------------------------------------------------------------------
+
+﻿//-----------------------------------------------------------------------
+// <copyright file="VerticalToggleSwitch.cs">
+// (c) 2011 Eric Jensen. All rights reserved.
+// This source is subject to the Microsoft Public License.
+// See http://www.opensource.org/licenses/MS-PL.
+// </copyright>
+// <date>15-Sept-2011</date>
+// <author>Eric Jensen</author>
+// <summary>Vertically oriented toggle switch control.</summary>
+//-----------------------------------------------------------------------
+
+From the nuget package:
+
+This Microsoft .NET Library may incorporate components from the projects listed
+below. Microsoft licenses these components under the Microsoft .NET Library
+software license terms. The original copyright notices and the licenses under
+which Microsoft received such components are set forth below for informational
+purposes only. Microsoft reserves all rights not expressly granted herein,
+whether by implication, estoppel or otherwise.
+
+1.	.NET Core (https://github.com/dotnet/core/)
+
+.NET Core
+Copyright (c) .NET Foundation and Contributors
+
+The MIT License (MIT)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+An event was added to ToggleSwitchBase.cs and the .dll rebuilt:
+
+@ -417,6 +417,11 @@ namespace ToggleSwitch
+
+        #region Events
+
+        ///<summary>
+        /// Event raised when the toggle switch changes value from user interaction.
+        ///</summary>
+        public event RoutedEventHandler Click;
+
+        ///<summary>
+        /// Event raised when the toggle switch is unchecked.
+        ///</summary>
+@ -539,6 +544,7 @@ namespace ToggleSwitch
+        protected void OnClick()
+        {
+            SetCurrentValue(IsCheckedProperty, !IsChecked);
+            Click?.Invoke(this, new RoutedEventArgs());
+        }
+
+        /// <summary>
+
+
+AForge.NET
+----------
+
+https://code.google.com/archive/p/aforge/
+
+Used for the Camera subproject - the AForge Player example was used as the starting point for my code.
+
+License: https://www.gnu.org/licenses/lgpl-3.0.html
+
+
+Helix Toolkit
+-------------
+
+https://github.com/helix-toolkit/helix-toolkit
+
+Used for the GCodeViewer subproject.
+
+The MIT License (MIT)
+
+Copyright (c) 2019 Helix Toolkit contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+websocket-sharp
+---------------
+
+https://github.com/sta/websocket-sharp
+
+Used for the Core subproject.
+
+The MIT License (MIT)
+
+Copyright (c) 2010-2026 sta.blockhead
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+Vector
+------
+
+https://github.com/dickiepotter/Vector/
+
+The Code Project Open License (CPOL) 1.02
+
+Copyright © Richard Potter
+
+This software and the accompanying article documentation are licensed under
+The Code Project Open License (CPOL) 1.02. The full license text is available
+at:
+
+    https://www.codeproject.com/info/cpol10.aspx
+
+Summary of the main terms (the canonical license linked above governs):
+
+  - You may use the source code and executable, in whole or in part, in your
+    own applications, including commercial ones.
+  - You may modify the source code, and distribute the modified source and
+    derived binaries.
+  - The source code and binaries are provided "as is" without warranty of any
+    kind, and you use them at your own risk.
+  - You agree not to hold the author liable for any damages arising from the
+    use of the work.
+  - You may not sell the source code or the article(s) on their own, nor claim
+    authorship of the work.
+
+Originally published as "A Vector Type for C#" on CodeProject:
+    https://www.codeproject.com/Articles/17425/A-Vector-Type-for-C
+	
+---
+
+In addition to these some code snippets has been copied and/or derived from online sources, mainly SourceForge.
+Credit for these can be found in the relevant source files.

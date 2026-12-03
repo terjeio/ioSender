@@ -430,6 +430,7 @@ namespace CNC.Controls.Probing
             }
         }
 
+        public int Axis { get; set; } = GrblConstants.Z_AXIS;
         public ProbingType ProbingType
         {
             get { return _probingType; }
@@ -493,11 +494,11 @@ namespace CNC.Controls.Probing
         }
         public bool HasToolTable { get { return _hasToolTable; } set { _hasToolTable = value; OnPropertyChanged(); } }
         public bool HasCoordinateSystem9 { get { return _hasCs9; } set { _hasCs9 = value; OnPropertyChanged(); } }
-        public bool ReferenceToolOffset { get { return _referenceToolOffset && CanReferenceToolOffset; } set { _referenceToolOffset = value; OnPropertyChanged(); OnPropertyChanged(nameof(FixtureHeightEnable)); } }
+        public bool ReferenceToolOffset { get { return _referenceToolOffset && CanReferenceToolOffset; } set { _referenceToolOffset = value; OnPropertyChanged(); OnPropertyChanged(nameof(FixtureHeightEnable)); OnPropertyChanged(nameof(TouchPlateHeightEnable)); } }
         public bool CanReferenceToolOffset { get { return GrblInfo.Build >= 20200805 && GrblInfo.IsGrblHAL; } }
         public double TloReference { get { return Grbl.IsTloReferenceSet ? _tloReferenceOffset : double.NaN; } set { _tloReferenceOffset = value; OnPropertyChanged(); } }
         public bool AddAction { get { return _addAction; } set { _addAction = value; OnPropertyChanged(); } }
-  
+
         public bool HeightMapApplied
         {
             get { return GCode.File.HeightMapApplied; }
@@ -525,8 +526,8 @@ namespace CNC.Controls.Probing
         public string RapidCommand { get { return RapidsFeedRate == 0d ? "G0" : "G1F" + RapidsFeedRate.ToInvariantString(); } }
         public string ProbeProgram { get { return Program.ToString().Replace("G53", string.Empty); } }
         public bool ProbeDiameterEnable { get { return _probingType == ProbingType.CenterFinder || ((_probingType == ProbingType.EdgeFinderInternal || _probingType == ProbingType.EdgeFinderExternal) && _edge != Edge.Z); } }
-        public bool FixtureHeightEnable { get { return _probingType == ProbingType.ToolLength && _useFixture /*&& !ReferenceToolOffset && !Grbl.IsTloReferenceSet*/; } }
-        public bool TouchPlateHeightEnable { get { return _probingType == ProbingType.ToolLength ? !_useFixture : (_probingType == ProbingType.EdgeFinderExternal || _probingType == ProbingType.EdgeFinderInternal ? _probeZ : _probingType == ProbingType.HeightMap); } }
+        public bool FixtureHeightEnable { get { return _probingType == ProbingType.ToolLength && _useFixture && !ReferenceToolOffset /*&& !Grbl.IsTloReferenceSet*/; } }
+        public bool TouchPlateHeightEnable { get { return _probingType == ProbingType.ToolLength ? !ReferenceToolOffset : (_probingType == ProbingType.EdgeFinderExternal || _probingType == ProbingType.EdgeFinderInternal ? _probeZ : _probingType == ProbingType.HeightMap); } }
         public bool CanApplyTransform { get { return _canApplyTransform; } set { _canApplyTransform = value; OnPropertyChanged(); } }
         public bool AllowMeasure { get { return _allowMeasure; } set { _allowMeasure = value; OnPropertyChanged(); } }
         public Measurement Measurement { get; private set; } = new Measurement();

@@ -1,13 +1,13 @@
 /*
  * SidebarItem.cs - part of CNC Controls library for Grbl
  *
- * v0.36 / 2021-12-27 / Io Engineering (Terje Io)
+ * v0.48 / 2026-11-01 / Io Engineering (Terje Io)
  *
  */
 
 /*
 
-Copyright (c) 2020-2021, Io Engineering (Terje Io)
+Copyright (c) 2020-2026, Io Engineering (Terje Io)
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without modification,
@@ -46,10 +46,10 @@ namespace CNC.Controls
     public class SidebarItem : Button
     {
         private static double top = 0;
-        private UserControl view { get; }
         private static UserControl last = null;
 
-        public new Visibility Visibility { get { return view.Visibility; } set { view.Visibility = value; } }
+        public UserControl View { get; private set; }
+        public new Visibility Visibility { get { return View.Visibility; } set { View.Visibility = value; } }
         public new bool IsEnabled { get { return base.IsEnabled; } set { base.IsEnabled = value; } }
 
         public SidebarItem(ISidebarControl view) : base()
@@ -62,13 +62,13 @@ namespace CNC.Controls
             else
                 Content = view.MenuLabel;
 
-            this.view = view as UserControl;
+            this.View = view as UserControl;
 
             Width = 75;
             Height = 25;
             Focusable = false;
 
-            Canvas.SetTop(this.view, top);
+            Canvas.SetTop(this.View, top);
             top += Width;
 
             try
@@ -89,11 +89,11 @@ namespace CNC.Controls
 
         private void button_Click(object sender, RoutedEventArgs e)
         {
-            if (last != null && last != view && last.IsVisible)
+            if (last != null && last != View && last.IsVisible)
                 last.Visibility = Visibility.Hidden;
 
-            view.Visibility = view.IsVisible ? Visibility.Hidden : Visibility.Visible;
-            last = view;
+            View.Visibility = View.IsVisible ? Visibility.Hidden : Visibility.Visible;
+            last = View;
         }
     }
 }

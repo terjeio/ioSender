@@ -1,8 +1,8 @@
 ﻿<UserControl x:Class="CNC.Controls.SpindleControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:CNC.Controls"
              xmlns:gcode="clr-namespace:CNC.GCode;assembly=CNC.Core"
              xmlns:casp="using:CNC.Controls.SpindleControl"
@@ -10,6 +10,7 @@
              x:Name="root"
              d:DesignHeight="115" d:DesignWidth="250">
     <UserControl.Resources>
+        <local:LogicalAndConverter x:Key="LogicalAndConverter" />
         <local:LogicalNotConverter x:Key="LogicalNotConverter" />
         <local:BoolToVisibleConverter x:Key="IsVisibleConverter" />
     </UserControl.Resources>
@@ -32,13 +33,20 @@
                               SelectionChanged="cbxSpindle_SelectionChanged"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Label x:Uid="lbl_rpm" x:Name="lblRPM" Content="RPM" HorizontalContentAlignment="Right" VerticalAlignment="Center" Height="24" Width="40"/>
-                        <local:NumericTextBox x:Name="cvRPM" Value="{Binding Path=RPM, Mode=TwoWay}" IsEnabled="{Binding Path=IsJobRunning, Converter={StaticResource LogicalNotConverter}}" Format="####0" HorizontalAlignment="Left" Margin="2,0,0,0" TextWrapping="NoWrap" VerticalAlignment="Center"/>
+                        <local:NumericTextBox x:Name="cvRPM" Value="{Binding Path=RPM, Mode=TwoWay}" Format="####0" HorizontalAlignment="Left" Margin="2,0,0,0" TextWrapping="NoWrap" VerticalAlignment="Center">
+                            <local:NumericTextBox.IsEnabled>
+                                <MultiBinding Converter="{StaticResource LogicalAndConverter}">
+                                    <Binding Path="IsJobRunning" Converter="{StaticResource LogicalNotConverter}"/>
+                                    <Binding Path="IsSpindleVariable"/>
+                                </MultiBinding>
+                            </local:NumericTextBox.IsEnabled>
+                        </local:NumericTextBox>
                     </StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="1" IsEnabled="{Binding Path=IsSpindleStateEnabled, RelativeSource={RelativeSource AncestorType=UserControl}}" Orientation="Vertical" Margin="10,2,0,0" Grid.RowSpan="2">
                     <RadioButton x:Uid="lbl_off" x:Name="rbSpindleOff" Content="Off" IsChecked="{Binding Path=SpindleState[(gcode:SpindleState)Off], Mode=TwoWay}" HorizontalAlignment="Left" Height="22" Click="rbSpindle_Click"/>
                     <RadioButton x:Uid="lbl_cw" x:Name="rbSpindleCW" Content="CW" IsChecked="{Binding Path=SpindleState[(gcode:SpindleState)CW], Mode=TwoWay}" HorizontalAlignment="Left" Height="22" Click="rbSpindle_Click"/>
-                    <RadioButton x:Uid="lbl_ccw" x:Name="rbSpindleCCW" Content="CCW" IsChecked="{Binding Path=SpindleState[(gcode:SpindleState)CCW], Mode=TwoWay}" HorizontalAlignment="Left" Click="rbSpindle_Click"/>
+                    <RadioButton x:Uid="lbl_ccw" x:Name="rbSpindleCCW" Content="CCW" IsChecked="{Binding Path=SpindleState[(gcode:SpindleState)CCW], Mode=TwoWay}" IsEnabled="{Binding Path=IsSpindleReversible}" HorizontalAlignment="Left" Click="rbSpindle_Click"/>
                 </StackPanel>
                 <local:OverrideControl x:Name="overrideControl" Value="{Binding Path=RPMOverride, Mode=OneWay}" OverrideDisabled="{Binding Path=RPMOverrideDisabled, Mode=OneWay}" CommandGenerated="override_CommandGenerated" Margin="0,0,0,2" Grid.Row="1" Grid.ColumnSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Right" EncoderMode="SpindleRPM">
                 </local:OverrideControl>

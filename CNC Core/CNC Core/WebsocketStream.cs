@@ -96,7 +96,7 @@ namespace CNC.Core
 
         public void Close()
         {
-            var ws = websocket; // OnClose may null the field from another thread
+            var ws = websocket;
 
             if (ws != null && _isOpen)
             {
@@ -132,10 +132,6 @@ namespace CNC.Core
                 bytes = data;
             }
 
-            // Writes come from worker threads; a dropped connection must not take the process down.
-            // NAK releases callers spinning on AwaitAck/GetReply, no reply will ever arrive.
-            // websocket-sharp may throw or silently drop a Send on a closed socket depending on version,
-            // so check _isOpen too and catch anything from the library.
             if (ws == null || !_isOpen)
                 state = Comms.State.NAK;
             else try
@@ -212,7 +208,7 @@ namespace CNC.Core
         private void OnClose(object sender, CloseEventArgs e)
         {
             _isOpen = false;
-            state = Comms.State.NAK; // release AwaitAck/GetReply waiters
+            state = Comms.State.NAK;
             websocket.OnClose -= OnClose;
             websocket = null;
         }

@@ -209,6 +209,10 @@ namespace CNC.Controls.Probing
                         StartProbe(Key.R);
                     cycleStartSignal = signals.HasFlag(Signals.CycleStart);
                     break;
+
+                case nameof(GrblViewModel.IsTloReferenceSet):
+                    model.TloReference = grbl.TloReference;
+                    break;
             }
         }
 
@@ -267,7 +271,7 @@ namespace CNC.Controls.Probing
                 model.CoordinateSystem = csid == 0 || csid >= 9 ? 1 : csid;
                 model.ReferenceToolOffset &= model.CanReferenceToolOffset;
 
-                if (model.Grbl.IsTloReferenceSet && !double.IsNaN(model.Grbl.TloReference))
+                if (model.Grbl.IsTloReferenceSet)
                 {
                     model.TloReference = model.Grbl.TloReference;
                     model.ReferenceToolOffset = false;
@@ -328,7 +332,7 @@ namespace CNC.Controls.Probing
             switch ((string)((MenuItem)sender).Name)
             {
                 case "mnuAdd":
-                    cbxProfile.SelectedValue = profiles.Add(cbxProfile.Text, model);                
+                    cbxProfile.SelectedValue = profiles.Add(cbxProfile.Text, model);
                     break;
 
                 case "mnuUpdate":

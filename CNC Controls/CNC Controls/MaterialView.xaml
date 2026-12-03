@@ -1,0 +1,61 @@
+﻿<UserControl x:Class="CNC.Controls.MaterialView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:system="clr-namespace:System;assembly=mscorlib"
+             xmlns:gcode="clr-namespace:CNC.GCode;assembly=CNC.Core"
+             xmlns:local="clr-namespace:CNC.Controls"
+             mc:Ignorable="d" 
+             d:DesignHeight="515" d:DesignWidth="875">
+    <UserControl.Resources>
+        <system:String x:Uid="str_materialTmpExists" x:Key="MaterialTmpExists">Temporary material with id {0} is already defined.</system:String>
+        <system:String x:Uid="str_materialExists" x:Key="MaterialExists">Material with id {0} is already defined or temporary.</system:String>
+        <system:String x:Uid="str_materialNoTmpExists" x:Key="MaterialNoTmpExists">Temporary material with id {0} do not exist.</system:String>
+        <system:String x:Uid="str_materialDelete" x:Key="MaterialDelete">Delete material {0}?</system:String>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <DataGrid x:Uid="grd_material" x:Name="dgrMaterials" Grid.Row="0" ItemsSource="{Binding}" Width="Auto" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" AutoGenerateColumns="False" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top"
+                            CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserResizeRows="False" CanUserSortColumns="False" CanUserAddRows="False" SelectionChanged="dgrTools_SelectionChanged">
+            <DataGrid.Columns>
+                <DataGridTextColumn x:Uid="hdr_id" Header="Id" Binding="{Binding Id}" Width="55"/>
+                <DataGridTextColumn x:Uid="hdr_plasmaMaterialName" Header="Name" Binding="{Binding Name}" Width="300"/>
+                <DataGridTextColumn x:Uid="hdr_plasmaPierceHeight" Header="Pierce" Binding="{Binding PierceHeigth}" Width="44"/>
+                <DataGridTextColumn x:Uid="hdr_plasmaCutHeigth" Header="Cut" Binding="{Binding CutHeigth}" Width="40"/>
+                <DataGridTextColumn x:Uid="hdr_plasmaAmps" Header="Amps" Binding="{Binding CutAmps}" Width="40"/>
+                <DataGridTextColumn x:Uid="hdr_plasmaFeedRate" Header="Feed" Binding="{Binding FeedRate}" Width="60"/>
+            </DataGrid.Columns>
+            <DataGrid.ContextMenu>
+                <ContextMenu x:Name="ctxMenu">
+                    <MenuItem x:Uid="mnu_material_select" Header="Select" Click="Run_Select" />
+                    <MenuItem x:Uid="mnu_material_delete" x:Name="del" Header="Delete" IsEnabled="{Binding CanDelete}" Click="Delete_Click" />
+                </ContextMenu>
+            </DataGrid.ContextMenu>
+        </DataGrid>
+        <StackPanel Grid.Column="1" HorizontalAlignment="Left" Margin="20,15,0,0" VerticalAlignment="Top">
+            <local:NumericField x:Uid="lbl_materialId" x:Name="MaterialId" Label="Id:" ColonAt="90" Unit="" Format="######0" Value="{Binding Path=material.Id, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+            <StackPanel Orientation="Horizontal">
+                <Label x:Uid="lbl_materialName" x:Name="MaterialName" Content="Name:" HorizontalContentAlignment="Right" HorizontalAlignment="Right" Margin="46,0,0,0" VerticalAlignment="Top"/>
+                <TextBox x:Name="txtTool" MaxLength="50" Text="{Binding Path=material.Name, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}" HorizontalAlignment="Left" Height="23" TextWrapping="NoWrap" VerticalAlignment="Center" Width="150"/>
+            </StackPanel>
+            <CheckBox x:Uid="chk_thc" x:Name="THC" Content="THC enabled" IsChecked="{Binding Path=material.THC, Mode=TwoWay, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Left" Margin="89,3,0,0" VerticalAlignment="Top"/>
+            <local:NumericField x:Uid="lbl_pierceHeight" Label="Pierce height:" ColonAt="90" Unit="mm" Format="##0.#" Value="{Binding Path=material.PierceHeigth, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+            <local:NumericField x:Uid="lbl_pierceDelay" Label="Pierce delay:" ColonAt="90" Unit="s" Format="##0.0#" Value="{Binding Path=material.PierceDelay, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+            <local:NumericField x:Uid="lbl_cutHeight" Label="Cut height:" ColonAt="90" Unit="mm" Format="##0.#" Value="{Binding Path=material.CutHeigth, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+            <local:NumericField x:Uid="lbl_cutVoltage" Label="Cut voltage:" ColonAt="90" Unit="V" Format="##0.#" Value="{Binding Path=material.CutVoltage, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+            <local:NumericField x:Uid="lbl_cutAmps" Label="Cut amps:" ColonAt="90" Unit="A" Format="##0.#" Value="{Binding Path=material.CutAmps, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+            <local:NumericField x:Uid="lbl_plasmaFeedRate" Label="Feed rate:" ColonAt="90" Unit="mm/min" Format="##0.#" Value="{Binding Path=material.FeedRate, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+            <local:NumericField x:Uid="lbl_plasmaKerfWidth" Label="Kerf width:" ColonAt="90" Unit="mm" Format="##0.#" Value="{Binding Path=material.KerfWidth, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+            <local:NumericField x:Uid="lbl_plasmaPauseAtEnd" Label="Pause at end:" ColonAt="90" Unit="s" Format="##0.0#" Value="{Binding Path=material.PauseAtEnd, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+            <StackPanel Orientation="Horizontal" Height="28" Margin="5,5">
+                <Button x:Uid="btn_addDefault" Tag="0" Content="Add as default" Padding="5,0" Click="btnAction_Click"/>
+                <Button x:Uid="btn_addIfNotExists" Tag="1" Content="Add new" Margin="3,0" Padding="5,0" Click="btnAction_Click"/>
+                <Button x:Uid="btn_addOrModify" Tag="2" Content="Modify or add" Margin="3,0" Padding="5,0" Click="btnAction_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

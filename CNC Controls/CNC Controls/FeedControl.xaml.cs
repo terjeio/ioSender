@@ -1,13 +1,13 @@
 ﻿/*
  * FeedControl.xaml.cs - part of CNC Controls library
  *
- * v0.46 / 2025-05-08 / Io Engineering (Terje Io)
+ * v0.48 / 2026-09-15 / Io Engineering (Terje Io)
  *
  */
 
 /*
 
-Copyright (c) 2018-2025, Io Engineering (Terje Io)
+Copyright (c) 2018-2026, Io Engineering (Terje Io)
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without modification,
@@ -38,6 +38,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 using System.Windows.Controls;
+using System.Windows.Media;
 using CNC.Core;
 
 namespace CNC.Controls
@@ -60,11 +61,22 @@ namespace CNC.Controls
             rapidsOverrideControl.ResetCommand = GrblConstants.CMD_RAPID_OVR_RESET;
             rapidsOverrideControl.FineMinusCommand = GrblConstants.CMD_RAPID_OVR_MEDIUM;
             rapidsOverrideControl.CoarseMinusCommand = GrblConstants.CMD_RAPID_OVR_LOW;
+            rapidsOverrideControl.CoarsePlusCommand = GrblConstants.CMD_RAPID_OVR_VERY_LOW;
+
+      //      DataContext.PropertyChanged += OnDataContextPropertyChanged;
         }
 
         void override_CommandGenerated(byte[] commands, int len)
         {
             Comms.com.WriteBytes(commands, len);
+        }
+
+        private void FeedControl_Loaded(object sender, System.Windows.RoutedEventArgs e)
+        {
+            if (GrblInfo.IsGrblHAL && GrblInfo.Build >= 20260908) {
+                rapidsOverrideControl.Minimum = 5;
+                rapidsOverrideControl.Ticks = new DoubleCollection(new double[] { 5d, 25d, 50d, 100d });
+            }
         }
     }
 }

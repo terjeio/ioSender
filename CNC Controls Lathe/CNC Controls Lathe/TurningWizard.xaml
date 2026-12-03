@@ -1,8 +1,8 @@
 ﻿<UserControl
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:CNC.Controls.Lathe"
              xmlns:Controls="clr-namespace:CNC.Controls;assembly=CNC.Controls.WPF" x:Class="CNC.Controls.Lathe.TurningWizard"
              xmlns:Converters="clr-namespace:CNC.Controls.Lathe"
@@ -75,7 +75,7 @@
         <local:CssControl x:Name="css" HorizontalAlignment="Left" Margin="10,285,0,0" VerticalAlignment="Top" Style="{StaticResource SpindleErrorStyle}"
             IsCssEnabled="{Binding Path=IsCssEnabled, Mode=TwoWay}"
             Value="{Binding Path=CssSpeed, Mode=TwoWay}"
-            Unit="{Binding Path=CssUnit}"         
+            Unit="{Binding Path=CssUnit}"
             SpindleDir="{Binding Path=SpindleDir, Mode=TwoWay}"/>
         <Grid Margin="10,310,0,0">
             <Grid.RowDefinitions>

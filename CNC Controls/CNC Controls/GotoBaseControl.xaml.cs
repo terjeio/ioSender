@@ -1,7 +1,7 @@
 ﻿/*
  * GotoControl.xaml.cs - part of CNC Controls library
  *
- * v0.47 / 2026-02-16 / Io Engineering (Terje Io)
+ * v0.48 / 2026-09-08 / Io Engineering (Terje Io)
  *
  */
 
@@ -39,8 +39,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 using System.Windows;
 using System.Windows.Controls;
-using CNC.Core;
 using System.Collections.ObjectModel;
+using CNC.Core;
 
 namespace CNC.Controls
 {
@@ -59,17 +59,21 @@ namespace CNC.Controls
 
         private void button_Click(object sender, RoutedEventArgs e)
         {
-            if((string)(sender as Button).Tag == "G5x") {
-                var cs = GrblWorkParameters.GetCoordinateSystem(CoordinateSystem);
-                if (cs != null)
+            if (GrblWorkParameters.Get())
+            {
+                if ((string)(sender as Button).Tag == "G5x")
                 {
-                    var pos = cs.ToString(GrblInfo.AxisFlags);
+                    var cs = GrblWorkParameters.GetCoordinateSystem(CoordinateSystem);
+                    if (cs != null)
+                    {
+                        var pos = cs.ToString(GrblInfo.AxisFlags);
 
-                    (DataContext as GrblViewModel).ExecuteCommand("G53G0" + pos);
+                        (DataContext as GrblViewModel).ExecuteCommand("G53G0" + pos);
+                    }
                 }
+                else
+                    (DataContext as GrblViewModel).ExecuteCommand((string)(sender as Button).Tag);
             }
-            else
-                (DataContext as GrblViewModel).ExecuteCommand((string)(sender as Button).Tag);
         }
 
         private void CoordinateSystems_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
