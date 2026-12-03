@@ -96,11 +96,13 @@ namespace CNC.Core
 
         public void Close()
         {
-            if (IsOpen)
+            var ws = websocket; // OnClose may null the field from another thread
+
+            if (ws != null && _isOpen)
             {
-                websocket.OnMessage -= OnMessage;
-                websocket.OnOpen -= OnOpen;
-                websocket.Close();
+                ws.OnMessage -= OnMessage;
+                ws.OnOpen -= OnOpen;
+                ws.Close();
             }
         }
 
@@ -116,19 +118,40 @@ namespace CNC.Core
 
         public void WriteByte(byte data)
         {
-            websocket.Send(new byte[1] { data });
+            WriteBytes(new byte[1] { data }, 1);
         }
 
         public void WriteBytes(byte[] bytes, int len)
         {
-            websocket.Send(bytes);
+            var ws = websocket; // OnClose nulls the field when the connection drops
+
+            if (len != bytes.Length)
+            {
+                byte[] data = new byte[len];
+                Array.Copy(bytes, data, len);
+                bytes = data;
+            }
+
+            // Writes come from worker threads; a dropped connection must not take the process down.
+            // NAK releases callers spinning on AwaitAck/GetReply, no reply will ever arrive.
+            // websocket-sharp may throw or silently drop a Send on a closed socket depending on version,
+            // so check _isOpen too and catch anything from the library.
+            if (ws == null || !_isOpen)
+                state = Comms.State.NAK;
+            else try
+            {
+                ws.Send(bytes);
+            }
+            catch
+            {
+                state = Comms.State.NAK;
+            }
         }
 
         public void WriteString(string data)
         {
             byte[] bytes = Encoding.Default.GetBytes(data);
-
-            websocket.Send(bytes);
+            WriteBytes(bytes, bytes.Length);
         }
 
         public void WriteCommand(string command)
@@ -189,6 +212,7 @@ namespace CNC.Core
         private void OnClose(object sender, CloseEventArgs e)
         {
             _isOpen = false;
+            state = Comms.State.NAK; // release AwaitAck/GetReply waiters
             websocket.OnClose -= OnClose;
             websocket = null;
         }
