@@ -275,7 +275,7 @@ namespace CNC.Controls.Probing
                         case ProbingViewModel.CoordMode.Measure:
                             pos.X -= probing.ProbeOffsetX;
                             pos.Y -= probing.ProbeOffsetY;
-                            pos.Z -= probing.WorkpieceHeight + probing.TouchPlateHeight + probing.Grbl.ToolOffset.Z;
+                            pos.Z -= probing.WorkpieceHeight + probing.TouchPlateHeight;
                             probing.Measurement.Add(new Position(pos, 1d / probing.Grbl.UnitFactor), axisflags, ProbingType);
                             break;
 
