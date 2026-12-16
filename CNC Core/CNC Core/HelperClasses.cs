@@ -384,11 +384,18 @@ namespace CNC.Core
             {
                 initializer?.Invoke();
                 TEvent eventResult;
-                while (q.TryTake(out eventResult, msTimeout, token))
+                int remaining;
+                var idle = Stopwatch.StartNew();
+                while ((remaining = msTimeout - (int)idle.ElapsedMilliseconds) > 0 && q.TryTake(out eventResult, remaining, token))
                 {
+                    // With our polling suspended, realtime reports are requested by a MPG: not part of the reply,
+                    // and they keep coming while commands go unanswered, so they must not extend the wait.
+                    if (PollGrbl.suspend && ((string)(object)eventResult).StartsWith("<"))
+                        continue;
                     handler?.Invoke(eventResult);
                     if((string)(object)eventResult == "ok")
                         return true;
+                    idle.Restart(); // after the handler: its run time is not idle time
                 }
                 return false;
             }

@@ -94,8 +94,10 @@ namespace CNC.Core
 
         public void PurgeQueue()
         {
-            while (ipstream.DataAvailable)
-                ipstream.ReadByte();
+            var stream = ipstream; // null after Close(), callers may still be unwinding
+
+            while (stream != null && stream.DataAvailable)
+                stream.ReadByte();
             Reply = string.Empty;
             if (!EventMode)
                 input.Clear();

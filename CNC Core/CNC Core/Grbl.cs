@@ -1710,6 +1710,9 @@ namespace CNC.Core
 
         public static bool Get(GrblViewModel model)
         {
+            if (GrblInfo.MPGMode) // the controller ignores commands from the sender while a MPG is in control
+                return false;
+
             bool? res = null;
             CancellationToken cancellationToken = new CancellationToken();
 
@@ -2079,6 +2082,9 @@ namespace CNC.Core
 
             if (Tools.Count == 0)
                 Tools.Add(new Tool(GrblConstants.NO_TOOL));
+
+            if (GrblInfo.MPGMode) // the controller ignores commands from the sender while a MPG is in control
+                return false;
 
             if (!GrblParserState.IsLoaded)
                 GrblParserState.Get(model);
