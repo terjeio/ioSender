@@ -297,9 +297,18 @@ namespace CNC.Controls
                     break;
 
                     case nameof(GrblViewModel.IsMPGActive):
+                    bool wasMPG = grblState.MPG;
                     grblState.MPG = (sender as GrblViewModel).IsMPGActive == true;
                     (sender as GrblViewModel).Poller.SetState(grblState.MPG ? 0 : AppConfig.Settings.Base.PollInterval);
                     streamingHandler.Call(grblState.MPG ? StreamingState.Disabled : StreamingState.Idle, false);
+                    if (wasMPG && !grblState.MPG) // the controller does not tell the sender what was changed from the MPG, so ask - deferred, we are inside the report parser
+                        Dispatcher.BeginInvoke(new System.Action(() => {
+                            if (streamingState == StreamingState.Idle || streamingState == StreamingState.NoFile) // not if a job was started meanwhile: the queries purge the output queue
+                            {
+                                GrblParserState.Get();
+                                GrblWorkParameters.Get();
+                            }
+                        }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                     break;
 
                 case nameof(GrblViewModel.ProgramEnd):
